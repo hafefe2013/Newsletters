@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -53,6 +53,7 @@ export function DocumentPreviewModal({
   const [failedImageKeys, setFailedImageKeys] = useState<Record<string, boolean>>({});
   const [confirmTrash, setConfirmTrash] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const pdfIframeRef = useRef<HTMLIFrameElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -195,20 +196,95 @@ export function DocumentPreviewModal({
     document.body.removeChild(link);
   };
 
+  const handlePrintImage = (src: string) => {
+    const frame = document.createElement('iframe');
+    frame.style.position = 'fixed';
+    frame.style.right = '0';
+    frame.style.bottom = '0';
+    frame.style.width = '0';
+    frame.style.height = '0';
+    frame.style.border = '0';
+    document.body.appendChild(frame);
+
+    const frameDoc = frame.contentDocument || frame.contentWindow?.document;
+    if (!frameDoc) {
+      document.body.removeChild(frame);
+      window.print();
+      return;
+    }
+
+    frameDoc.open();
+    frameDoc.write(
+      '<!doctype html><html><head><title>Print</title>' +
+        '<style>@page{margin:10mm;}body{margin:0;display:flex;justify-content:center;align-items:flex-start;}img{max-width:100%;max-height:100vh;object-fit:contain;}</style>' +
+        '</head><body></body></html>'
+    );
+    frameDoc.close();
+
+    const img = frameDoc.createElement('img');
+    img.referrerPolicy = 'no-referrer';
+    img.src = src;
+    img.onload = () => {
+      try {
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+      } finally {
+        window.setTimeout(() => {
+          if (frame.parentNode) frame.parentNode.removeChild(frame);
+        }, 1000);
+      }
+    };
+    img.onerror = () => {
+      if (frame.parentNode) frame.parentNode.removeChild(frame);
+      window.print();
+    };
+    frameDoc.body.appendChild(img);
+  };
+
+  const isLocalPdf = activePage?.kind === 'local' && Boolean(activePage.blobUrl) && isPdf;
+  const isLocalImage = activePage?.kind === 'local' && Boolean(activePage.blobUrl) && isImage;
+  const isRemoteImage =
+    activePage?.kind === 'remote_image' &&
+    Boolean(activePage.remoteUrl) &&
+    !failedImageKeys[activePage.key];
+  const isRemoteDrive = !isLocalPdf && !isLocalImage && !isRemoteImage && Boolean(activePage?.driveEmbedUrl);
+
+  const handlePrintCurrent = () => {
+    if (isLocalPdf) {
+      try {
+        pdfIframeRef.current?.contentWindow?.focus();
+        pdfIframeRef.current?.contentWindow?.print();
+        return;
+      } catch {
+        window.print();
+        return;
+      }
+    }
+    if (isLocalImage && activePage?.blobUrl) {
+      handlePrintImage(activePage.blobUrl);
+      return;
+    }
+    if (isRemoteImage && activePage?.remoteUrl) {
+      handlePrintImage(activePage.remoteUrl);
+      return;
+    }
+    window.print();
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-3 sm:p-6"
+      className="print-only-sheet fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-3 sm:p-6"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`แสดงเอกสาร ${doc.registerNo}`}
     >
       <div
-        className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl"
+        className="print-only-sheet flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Viewer Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3.5">
+        <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3.5">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
               <span>{typeMeta.label}</span>
@@ -268,10 +344,20 @@ export function DocumentPreviewModal({
               </button>
             )}
 
-            {!activePage && (
+            {isRemoteDrive && openDriveUrl ? (
+              <a
+                href={openDriveUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                เปิดเพื่อพิมพ์
+              </a>
+            ) : (
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={handlePrintCurrent}
                 className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 <Printer className="h-3.5 w-3.5" />
@@ -342,13 +428,14 @@ export function DocumentPreviewModal({
         </div>
 
         {/* Document Viewport */}
-        <div className="flex-1 overflow-auto bg-[#E5E7EB] p-4 sm:p-6">
+        <div className="print-only-sheet flex-1 overflow-auto bg-[#E5E7EB] p-4 sm:p-6">
           {loadingFile ? (
             <div className="flex h-full items-center justify-center text-sm text-slate-600">
               กำลังเปิดเอกสาร...
             </div>
           ) : activePage?.kind === 'local' && activePage.blobUrl && isPdf ? (
             <iframe
+              ref={pdfIframeRef}
               key={activePage.key}
               src={activePage.blobUrl}
               title={`${doc.subject} - หน้า ${safeIndex + 1}`}
@@ -519,7 +606,7 @@ export function DocumentPreviewModal({
 
         {/* Footer Pagination Bar for multi-page documents */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-2.5 text-xs text-slate-600">
+          <div className="no-print flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-2.5 text-xs text-slate-600">
             <button
               type="button"
               disabled={safeIndex === 0}

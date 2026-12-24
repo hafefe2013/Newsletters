@@ -169,17 +169,11 @@ function doGet(e) {
     return getImage(e);
   }
 
-  // New Web App GET actions
+  // New Web App GET actions (เปิดให้อ่านสาธารณะได้สำหรับลิงก์ผู้ชมแบบดูอย่างเดียว)
   if (action === 'ping' || action === 'getStats') {
-    if (!verifyToken_(params.token || '')) {
-      return jsonResponse_({ ok: false, error: 'Unauthorized: รหัสเชื่อมต่อ (SECRET_TOKEN) ไม่ถูกต้อง' });
-    }
     return jsonResponse_(handlePing_());
   }
   if (action === 'list') {
-    if (!verifyToken_(params.token || '')) {
-      return jsonResponse_({ ok: false, error: 'Unauthorized: รหัสเชื่อมต่อ (SECRET_TOKEN) ไม่ถูกต้อง' });
-    }
     return jsonResponse_(handleList_(params));
   }
 
@@ -207,6 +201,15 @@ function doPost(e) {
   try {
     // 1) รองรับคำสั่งแบบเดิมจาก Index.html (ส่งเป็น FormData / query param)
     if (queryAction === 'addNewsletter' || queryAction === 'editNewsletter' || queryAction === 'deleteNewsletter') {
+      const legacyToken = (e && e.parameter && e.parameter.token) || '';
+      if (!verifyToken_(legacyToken)) {
+        return jsonResponse_({
+          success: false,
+          ok: false,
+          message: 'Unauthorized: กรุณาเข้าสู่ระบบเจ้าหน้าที่ก่อนแก้ไข/เพิ่ม/ลบเอกสาร',
+          error: 'Unauthorized: กรุณาเข้าสู่ระบบเจ้าหน้าที่ก่อนแก้ไข/เพิ่ม/ลบเอกสาร'
+        });
+      }
       if (lock) {
         lock.waitLock(15000);
         lockAcquired = true;
@@ -225,21 +228,57 @@ function doPost(e) {
       return jsonResponse_({ ok: false, error: 'รูปแบบข้อมูล JSON ไม่ถูกต้อง' });
     }
 
-    if (!verifyToken_(payload.token || '')) {
-      return jsonResponse_({ ok: false, error: 'Unauthorized: รหัสเชื่อมต่อ (SECRET_TOKEN) ไม่ถูกต้อง' });
+    const action = payload.action || '';
+    const providedToken = String(payload.token || '');
+
+    // อ่านข้อมูลสาธารณะ (ไม่ต้องล็อกอิน เพื่อให้ผู้ชมที่ได้รับลิงก์ดูและพิมพ์เอกสารได้)
+    if (action === 'ping') {
+      return jsonResponse_(handlePing_());
+    }
+    if (action === 'list') {
+      return jsonResponse_(handleList_(payload));
     }
 
-    const action = payload.action || '';
+    // ตรวจสอบรหัสผ่านเจ้าหน้าที่ (Server-side Auth)
+    if (action === 'verifyAuth') {
+      const authConfigured = Boolean(CONFIG.SECRET_TOKEN);
+      if (!authConfigured) {
+        return jsonResponse_({
+          ok: true,
+          action: 'verifyAuth',
+          message: 'เชื่อมต่อสำเร็จ (ยังไม่ได้ตั้ง SECRET_TOKEN ใน Code.gs — แนะนำให้ตั้งเพื่อป้องกันการแก้ไขฝั่งเซิร์ฟเวอร์)',
+          data: { authConfigured: false }
+        });
+      }
+      if (!verifyToken_(providedToken)) {
+        return jsonResponse_({
+          ok: false,
+          action: 'verifyAuth',
+          error: 'รหัสผ่านเจ้าหน้าที่ไม่ถูกต้อง'
+        });
+      }
+      return jsonResponse_({
+        ok: true,
+        action: 'verifyAuth',
+        message: 'ยืนยันสิทธิ์เจ้าหน้าที่สำเร็จ',
+        data: { authConfigured: true }
+      });
+    }
+
+    // คำสั่งเปลี่ยนแปลงข้อมูลทั้งหมด (create / update / delete / syncFolders) ต้องผ่านการยืนยันตัวตนเท่านั้น
+    if (!verifyToken_(providedToken)) {
+      return jsonResponse_({
+        ok: false,
+        error: 'Unauthorized: กรุณาเข้าสู่ระบบเจ้าหน้าที่ก่อนแก้ไข/เพิ่ม/ลบเอกสาร'
+      });
+    }
+
     if (lock && ['create', 'update', 'delete', 'syncFolders'].indexOf(action) !== -1) {
       lock.waitLock(15000);
       lockAcquired = true;
     }
 
     switch (action) {
-      case 'ping':
-        return jsonResponse_(handlePing_());
-      case 'list':
-        return jsonResponse_(handleList_(payload));
       case 'create':
         return jsonResponse_(handleCreate_(payload.data || {}));
       case 'update':
@@ -326,7 +365,8 @@ function handlePing_() {
       rootFolderId: rootFolder.getId(),
       rootFolderName: rootFolder.getName(),
       documentCount: rowCount,
-      scriptVersion: '2.1.0-compat'
+      authConfigured: Boolean(CONFIG.SECRET_TOKEN),
+      scriptVersion: '2.2.0-auth'
     },
     timestamp: new Date().toISOString()
   };

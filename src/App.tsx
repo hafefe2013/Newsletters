@@ -3,13 +3,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
+  Check,
   Code2,
+  Copy,
   FilePlus2,
   FileSpreadsheet,
   FolderTree,
+  Lock,
+  LogOut,
   Menu,
   Plus,
   Settings,
@@ -22,6 +26,7 @@ import { DocumentPreviewModal } from './components/DocumentPreviewModal';
 import { DocumentRegister } from './components/DocumentRegister';
 import { DriveBlueprint } from './components/DriveBlueprint';
 import { GovernmentStandards } from './components/GovernmentStandards';
+import { OfficerLoginModal } from './components/OfficerLoginModal';
 import {
   DEFAULT_GAS_CONFIG,
   INITIAL_SAMPLE_DOCUMENTS,
@@ -35,15 +40,19 @@ import {
   SarabanDocument,
 } from './types/document';
 import {
+  buildViewerShareUrl,
   createDocumentInGas,
   deleteDocumentInGas,
   fetchDocumentsFromGas,
   isValidGasUrl,
+  loadOfficerSessionToken,
   loadSavedConfig,
   loadSavedDocuments,
   saveConfig,
   saveDocuments,
+  saveOfficerSessionToken,
   syncFoldersInGas,
+  verifyOfficerAuth,
 } from './utils/gasClient';
 import { saveLocalDocumentFiles } from './utils/fileCache';
 import { buildDriveFolderPath, buildStandardFileName } from './utils/gasTemplate';
@@ -61,7 +70,18 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('register');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const [config, setConfig] = useState<GasConfig>(() => loadSavedConfig(DEFAULT_GAS_CONFIG));
+  const [config, setConfig] = useState<GasConfig>(() => {
+    const base = loadSavedConfig(DEFAULT_GAS_CONFIG);
+    const sessionToken = loadOfficerSessionToken();
+    return sessionToken ? { ...base, secretToken: sessionToken } : base;
+  });
+  const [officerAuthenticated, setOfficerAuthenticated] = useState<boolean>(() =>
+    Boolean(loadOfficerSessionToken())
+  );
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const autoSyncedUrlRef = useRef<string>('');
+
   const [documents, setDocuments] = useState<SarabanDocument[]>(() =>
     loadSavedDocuments(INITIAL_SAMPLE_DOCUMENTS)
   );
@@ -70,6 +90,12 @@ export default function App() {
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const isLiveMode = isValidGasUrl(config.webAppUrl);
+  // เมื่อเชื่อม Web App จริงแล้ว ต้องเข้าสู่ระบบเจ้าหน้าที่ก่อนจึงจะเพิ่ม/ลบ/ตั้งค่าได้
+  // หากยังไม่เชื่อม Web App (เปิดใช้งานครั้งแรก) อนุญาตให้เข้าตั้งค่าเพื่อวาง URL ได้
+  const canEdit = !isLiveMode || officerAuthenticated;
+  const visibleNavItems = canEdit
+    ? NAV_ITEMS
+    : NAV_ITEMS.filter((item) => item.id === 'register' || item.id === 'standards');
 
   useEffect(() => {
     saveConfig(config);
@@ -79,6 +105,12 @@ export default function App() {
     saveDocuments(documents);
   }, [documents]);
 
+  useEffect(() => {
+    if (!canEdit && activeTab !== 'register' && activeTab !== 'standards') {
+      setActiveTab('register');
+    }
+  }, [canEdit, activeTab]);
+
   const showNotice = useCallback((type: 'success' | 'error', text: string) => {
     setNotice({ type, text });
     window.setTimeout(() => {
@@ -87,9 +119,81 @@ export default function App() {
   }, []);
 
   const handleNavigate = (tab: ActiveTab) => {
+    if (!canEdit && tab !== 'register' && tab !== 'standards') {
+      setLoginModalOpen(true);
+      setMobileMenuOpen(false);
+      return;
+    }
     setActiveTab(tab);
     setMobileMenuOpen(false);
   };
+
+  // ดึงข้อมูลเอกสารอัตโนมัติทันทีเมื่อเปิดลิงก์ที่เชื่อม Google Apps Script อยู่
+  useEffect(() => {
+    if (!isLiveMode) return;
+    const targetUrl = config.webAppUrl.trim();
+    if (autoSyncedUrlRef.current === targetUrl) return;
+    autoSyncedUrlRef.current = targetUrl;
+
+    let cancelled = false;
+    setIsSyncing(true);
+    fetchDocumentsFromGas(config)
+      .then((remoteDocs) => {
+        if (!cancelled) {
+          setDocuments(remoteDocs);
+        }
+      })
+      .catch(() => {
+        // คงข้อมูลล่าสุดไว้ในเครื่องหากดึงไม่สำเร็จชั่วคราว
+      })
+      .finally(() => {
+        if (!cancelled) setIsSyncing(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [config, isLiveMode]);
+
+  const handleOfficerLogin = useCallback(
+    async (token: string) => {
+      const res = await verifyOfficerAuth(config, token);
+      if (res.ok) {
+        saveOfficerSessionToken(token);
+        setConfig((prev) => ({ ...prev, secretToken: token }));
+        setOfficerAuthenticated(true);
+        showNotice(
+          'success',
+          res.authConfigured === false
+            ? 'เข้าสู่ระบบเจ้าหน้าที่แล้ว (แนะนำให้ตั้ง SECRET_TOKEN ใน Code.gs เพื่อป้องกันฝั่งเซิร์ฟเวอร์)'
+            : 'เข้าสู่ระบบเจ้าหน้าที่เรียบร้อยแล้ว'
+        );
+      }
+      return res;
+    },
+    [config, showNotice]
+  );
+
+  const handleOfficerLogout = useCallback(() => {
+    saveOfficerSessionToken('');
+    setOfficerAuthenticated(false);
+    setConfig((prev) => ({ ...prev, secretToken: '' }));
+    setActiveTab('register');
+    showNotice('success', 'ออกจากระบบเจ้าหน้าที่แล้ว (กลับสู่โหมดอ่านอย่างเดียว)');
+  }, [showNotice]);
+
+  const handleCopyViewerLink = useCallback(async () => {
+    if (!isLiveMode) return;
+    const shareUrl = buildViewerShareUrl(config.webAppUrl);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedShareLink(true);
+      showNotice('success', 'คัดลอกลิงก์สำหรับผู้ชม (ดูและพิมพ์ได้อย่างเดียว) เรียบร้อยแล้ว');
+      window.setTimeout(() => setCopiedShareLink(false), 2000);
+    } catch {
+      showNotice('error', 'ไม่สามารถคัดลอกลิงก์ได้ กรุณาคัดลอกจากหน้าตั้งค่าการเชื่อมต่อ');
+    }
+  }, [config.webAppUrl, isLiveMode, showNotice]);
 
   const handleSyncFromGas = useCallback(async () => {
     if (!isLiveMode) return;
@@ -229,6 +333,10 @@ export default function App() {
 
   const handleDeleteDocument = useCallback(
     async (id: string) => {
+      if (!canEdit) {
+        setLoginModalOpen(true);
+        throw new Error('กรุณาเข้าสู่ระบบเจ้าหน้าที่ก่อนลบเอกสาร');
+      }
       if (isLiveMode) {
         await deleteDocumentInGas(config, id);
       }
@@ -282,7 +390,7 @@ export default function App() {
         </div>
 
         <nav className="space-y-1 p-3" aria-label="เมนูหลัก">
-          {NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
@@ -318,14 +426,14 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#F7F8FA] text-[#0F172A]">
       {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white lg:block">
+      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white lg:block">
         {sidebarContent}
       </aside>
 
       {/* Mobile Sidebar Overlay */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 flex bg-slate-900/35 lg:hidden"
+          className="no-print fixed inset-0 z-40 flex bg-slate-900/35 lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         >
           <aside
@@ -338,9 +446,9 @@ export default function App() {
       )}
 
       {/* Main Content Area */}
-      <div className="lg:pl-64">
+      <div className="lg:pl-64 print:pl-0">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-8">
+        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -361,30 +469,66 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-4">
-            <button
-              type="button"
-              onClick={() => handleNavigate('settings')}
-              className="hidden whitespace-nowrap text-xs text-slate-600 transition-colors hover:text-[#1E3A5F] sm:inline"
-            >
-              {isLiveMode ? 'เชื่อม Apps Script แล้ว' : 'โหมดข้อมูลต้นแบบ'}
-            </button>
-            {activeTab !== 'create' && (
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {isLiveMode && canEdit && (
               <button
                 type="button"
-                onClick={() => handleNavigate('create')}
+                onClick={handleCopyViewerLink}
+                className="hidden items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 md:inline-flex"
+              >
+                {copiedShareLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedShareLink ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกลิงก์ผู้ชม'}
+              </button>
+            )}
+
+            {isLiveMode && !officerAuthenticated ? (
+              <button
+                type="button"
+                onClick={() => setLoginModalOpen(true)}
                 className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md bg-[#1E3A5F] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#162C49]"
               >
-                <Plus className="h-4 w-4" />
-                จัดเก็บเอกสารใหม่
+                <Lock className="h-3.5 w-3.5" />
+                เข้าสู่ระบบเจ้าหน้าที่
               </button>
+            ) : (
+              <>
+                {isLiveMode && officerAuthenticated && (
+                  <button
+                    type="button"
+                    onClick={handleOfficerLogout}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">ออกจากระบบ</span>
+                  </button>
+                )}
+                {!isLiveMode && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('settings')}
+                    className="hidden whitespace-nowrap text-xs text-slate-600 transition-colors hover:text-[#1E3A5F] sm:inline"
+                  >
+                    โหมดข้อมูลต้นแบบ
+                  </button>
+                )}
+                {canEdit && activeTab !== 'create' && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('create')}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md bg-[#1E3A5F] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#162C49]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    จัดเก็บเอกสารใหม่
+                  </button>
+                )}
+              </>
             )}
           </div>
         </header>
 
         {/* Notice Banner */}
         {notice && (
-          <div className="px-4 pt-4 sm:px-8">
+          <div className="no-print px-4 pt-4 sm:px-8">
             <div
               className={`flex items-center justify-between gap-3 rounded-md border px-4 py-2.5 text-xs font-medium ${
                 notice.type === 'success'
@@ -406,12 +550,13 @@ export default function App() {
         )}
 
         {/* Active View Content */}
-        <main className="mx-auto max-w-[1320px] px-4 py-6 sm:px-8 sm:py-8">
+        <main className="no-print mx-auto max-w-[1320px] px-4 py-6 sm:px-8 sm:py-8">
           {activeTab === 'register' && (
             <DocumentRegister
               documents={documents}
               isLiveMode={isLiveMode}
               isSyncing={isSyncing}
+              canEdit={canEdit}
               onSyncFromGas={() => {
                 void handleSyncFromGas();
               }}
@@ -421,7 +566,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'create' && (
+          {canEdit && activeTab === 'create' && (
             <DocumentForm
               config={config}
               existingDocs={documents}
@@ -431,7 +576,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'blueprint' && (
+          {canEdit && activeTab === 'blueprint' && (
             <DriveBlueprint
               config={config}
               isLiveMode={isLiveMode}
@@ -448,14 +593,14 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'script' && (
+          {canEdit && activeTab === 'script' && (
             <AppsScriptStudio
               config={config}
               onGoSettings={() => handleNavigate('settings')}
             />
           )}
 
-          {activeTab === 'settings' && (
+          {canEdit && activeTab === 'settings' && (
             <ConnectionSettings
               config={config}
               isLiveMode={isLiveMode}
@@ -474,7 +619,15 @@ export default function App() {
         organizationName={config.organizationName || 'หน่วยงานราชการ'}
         isLiveMode={isLiveMode}
         onClose={() => setPreviewDoc(null)}
-        onDelete={handleDeleteDocument}
+        onDelete={canEdit ? handleDeleteDocument : undefined}
+      />
+
+      {/* Officer Login Modal */}
+      <OfficerLoginModal
+        open={loginModalOpen}
+        organizationName={config.organizationName || 'หน่วยงานราชการ'}
+        onClose={() => setLoginModalOpen(false)}
+        onSubmitToken={handleOfficerLogin}
       />
     </div>
   );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { RefreshCw, RotateCcw } from 'lucide-react';
+import { Check, Copy, RefreshCw, RotateCcw } from 'lucide-react';
 import { ConnectionTestResult, GasConfig } from '../types/document';
-import { isValidGasUrl, testGasConnection } from '../utils/gasClient';
+import { buildViewerShareUrl, isValidGasUrl, testGasConnection } from '../utils/gasClient';
 
 interface ConnectionSettingsProps {
   config: GasConfig;
@@ -25,8 +25,23 @@ export function ConnectionSettings({
   const [syncing, setSyncing] = useState(false);
   const [syncStatus, setSyncStatus] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [copiedShareUrl, setCopiedShareUrl] = useState(false);
 
   const urlLooksValid = !config.webAppUrl.trim() || isValidGasUrl(config.webAppUrl);
+  const viewerShareUrl = isValidGasUrl(config.webAppUrl)
+    ? buildViewerShareUrl(config.webAppUrl)
+    : '';
+
+  const handleCopyShareUrl = async () => {
+    if (!viewerShareUrl) return;
+    try {
+      await navigator.clipboard.writeText(viewerShareUrl);
+      setCopiedShareUrl(true);
+      window.setTimeout(() => setCopiedShareUrl(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
 
   const handleTest = async () => {
     setTesting(true);
@@ -100,15 +115,18 @@ export function ConnectionSettings({
 
             <div>
               <label className="block text-xs font-medium text-slate-600">
-                รหัสเชื่อมต่อ (SECRET_TOKEN — ไม่บังคับ แต่แนะนำให้ตั้งให้ตรงกับใน Code.gs)
+                รหัสผ่านเจ้าหน้าที่ / SECRET_TOKEN (แนะนำให้ตั้งให้ตรงกับใน Code.gs)
               </label>
               <input
                 type="password"
                 value={config.secretToken}
                 onChange={(e) => onUpdateConfig({ ...config, secretToken: e.target.value })}
-                placeholder="เว้นว่างหากไม่ได้กำหนด SECRET_TOKEN ในสคริปต์"
+                placeholder="ตั้งใน Code.gs เพื่อบังคับล็อกอินก่อนเพิ่ม/แก้ไข/ลบ"
                 className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
               />
+              <p className="mt-1 text-xs text-slate-500">
+                ระบบจะไม่บันทึกรหัสผ่านนี้ลงเครื่องถาวร และเมื่อผู้อื่นเปิดลิงก์จะต้องกรอกรหัสนี้หากต้องการเพิ่ม/แก้ไข/ลบเอกสาร
+              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -301,10 +319,32 @@ export function ConnectionSettings({
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
             {isLiveMode
-              ? 'การลงทะเบียน แก้ไข และย้ายลงถังขยะจะส่งคำสั่ง HTTP POST (text/plain) ไปยัง Apps Script Web App โดยตรง'
+              ? 'การเพิ่มและย้ายเอกสารลงถังขยะต้องยืนยันรหัสผ่านเจ้าหน้าที่ฝั่งเซิร์ฟเวอร์ (SECRET_TOKEN) ส่วนบุคคลทั่วไปดูและพิมพ์ได้อย่างเดียว'
               : 'ข้อมูลทั้งหมดถูกเก็บไว้ในเบราว์เซอร์ (localStorage) เพื่อใช้ทดลองระบบและตรวจความถูกต้องของพาธก่อน Deploy จริง'}
           </p>
         </div>
+
+        {viewerShareUrl && (
+          <div className="rounded-lg border border-slate-200 bg-white p-5">
+            <h3 className="text-sm font-semibold text-slate-900">
+              ลิงก์สำหรับส่งให้ผู้อื่น (อ่านอย่างเดียว)
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+              ผู้รับลิงก์จะเปิดดูและพิมพ์เอกสารได้ทันทีโดยไม่ต้องล็อกอิน แต่ไม่สามารถเพิ่ม แก้ไข หรือลบเอกสารได้ (ลิงก์นี้ไม่รวมรหัสผ่านเจ้าหน้าที่)
+            </p>
+            <div className="mt-3 break-all rounded-md border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px] text-slate-700">
+              {viewerShareUrl}
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyShareUrl}
+              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#1E3A5F] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#162C49]"
+            >
+              {copiedShareUrl ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedShareUrl ? 'คัดลอกลิงก์ผู้ชมแล้ว' : 'คัดลอกลิงก์สำหรับผู้ชม'}
+            </button>
+          </div>
+        )}
 
         <div className="rounded-lg border border-slate-200 bg-white p-5">
           <h3 className="text-sm font-semibold text-slate-900">รีเซ็ตข้อมูลตัวอย่าง</h3>

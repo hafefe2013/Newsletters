@@ -14,6 +14,7 @@ interface DocumentRegisterProps {
   documents: SarabanDocument[];
   isLiveMode: boolean;
   isSyncing: boolean;
+  canEdit: boolean;
   onSyncFromGas: () => void;
   onPreviewDoc: (doc: SarabanDocument) => void;
   onGoCreate: () => void;
@@ -32,6 +33,7 @@ export function DocumentRegister({
   documents,
   isLiveMode,
   isSyncing,
+  canEdit,
   onSyncFromGas,
   onPreviewDoc,
   onGoCreate,
@@ -66,7 +68,7 @@ export function DocumentRegister({
   return (
     <div className="space-y-6">
       {/* Mode Callout */}
-      {!isLiveMode && (
+      {!isLiveMode && canEdit && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-5 py-3.5 text-sm text-slate-700">
           <div>
             กำลังแสดงข้อมูลเอกสารลงนามตัวอย่างในเครื่อง เพื่อให้ทดลองจัดเก็บและออกแบบโครงสร้างโฟลเดอร์ได้ทันที
@@ -165,15 +167,17 @@ export function DocumentRegister({
             <option value="1 ปี">เก็บ 1 ปี</option>
           </select>
 
-          <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs text-slate-600">
-            <input
-              type="checkbox"
-              checked={showTrashed}
-              onChange={(e) => setShowTrashed(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-300 text-[#1E3A5F]"
-            />
-            แสดงรายการในถังขยะ
-          </label>
+          {canEdit && (
+            <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs text-slate-600">
+              <input
+                type="checkbox"
+                checked={showTrashed}
+                onChange={(e) => setShowTrashed(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-slate-300 text-[#1E3A5F]"
+              />
+              แสดงรายการในถังขยะ
+            </label>
+          )}
         </div>
 
         {/* Data Table */}
@@ -184,16 +188,20 @@ export function DocumentRegister({
                 ไม่พบเอกสารที่ตรงกับเงื่อนไข
               </div>
               <p className="mt-1.5 max-w-md text-sm text-slate-500">
-                ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง หรือกดจัดเก็บเอกสารที่ลงนามแล้วฉบับใหม่
+                {canEdit
+                  ? 'ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง หรือกดจัดเก็บเอกสารที่ลงนามแล้วฉบับใหม่'
+                  : 'ลองเปลี่ยนคำค้นหาหรือล้างตัวกรองเพื่อค้นหาเอกสารที่ต้องการ'}
               </p>
-              <button
-                type="button"
-                onClick={onGoCreate}
-                className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-[#1E3A5F] px-4 py-2 text-xs font-medium text-white hover:bg-[#162C49]"
-              >
-                <Plus className="h-4 w-4" />
-                จัดเก็บเอกสารใหม่
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={onGoCreate}
+                  className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-[#1E3A5F] px-4 py-2 text-xs font-medium text-white hover:bg-[#162C49]"
+                >
+                  <Plus className="h-4 w-4" />
+                  จัดเก็บเอกสารใหม่
+                </button>
+              )}
             </div>
           ) : (
             <table className="w-full min-w-[920px] border-collapse text-left text-sm">
@@ -251,12 +259,12 @@ export function DocumentRegister({
                         </div>
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-3.5 align-top font-mono text-xs tabular-nums text-slate-700">
+                      <td className="max-w-[210px] px-4 py-3.5 align-top font-mono text-xs leading-relaxed tabular-nums text-slate-700">
                         {doc.docNumber}
                       </td>
 
-                      <td className="max-w-md px-4 py-3.5 align-top">
-                        <div className={`font-medium text-slate-900 ${isTrashed ? 'line-through' : ''}`}>
+                      <td className="min-w-[260px] max-w-md px-4 py-3.5 align-top">
+                        <div className={`font-medium leading-relaxed text-slate-900 ${isTrashed ? 'line-through' : ''}`}>
                           {doc.subject}
                         </div>
                         <div className="mt-0.5 truncate text-xs text-slate-500">
@@ -327,7 +335,11 @@ export function DocumentRegister({
           <span className="tabular-nums">
             แสดง {visibleDocs.length} จาก {documents.length} รายการ
           </span>
-          <span>คลิกที่แถวเอกสารหรือปุ่ม &quot;ดูรายละเอียด&quot; เพื่อเปิดดูเอกสารเต็มจอ</span>
+          <span>
+            {canEdit
+              ? 'คลิกที่แถวเอกสารหรือปุ่ม "ดูรายละเอียด" เพื่อเปิดดู/พิมพ์เอกสารเต็มจอ'
+              : 'โหมดอ่านอย่างเดียว · คลิก "ดูรายละเอียด" เพื่อเปิดดูและพิมพ์เอกสาร'}
+          </span>
         </div>
       </div>
     </div>

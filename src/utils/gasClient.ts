@@ -9,31 +9,95 @@ import {
 
 const STORAGE_DOCS_KEY = 'saraban_signed_docs_v2';
 const STORAGE_CONFIG_KEY = 'saraban_gas_config_v3';
+const SESSION_AUTH_TOKEN_KEY = 'saraban_officer_token_v1';
 const ALLOWED_REGISTER_TYPES: RegisterType[] = ['command', 'announcement', 'memo', 'general'];
 const MULTI_VALUE_DELIMITER = '||';
 const PLACEHOLDER_URL = 'placehold.co';
 
+export function readSharedApiUrlFromLocation(): string {
+  try {
+    const searchParams = new URLSearchParams(window.location.search);
+    const fromSearch = searchParams.get('api')?.trim() || '';
+    if (fromSearch && isValidGasUrl(fromSearch)) return fromSearch;
+    if (window.location.hash.includes('api=')) {
+      const hashQuery = window.location.hash.replace(/^#\/?/, '').split('?').pop() || '';
+      const fromHash = new URLSearchParams(hashQuery).get('api')?.trim() || '';
+      if (fromHash && isValidGasUrl(fromHash)) return fromHash;
+    }
+  } catch {
+    // Ignore URL parsing errors
+  }
+  return '';
+}
+
+export function buildViewerShareUrl(webAppUrl: string): string {
+  const base = `${window.location.origin}${window.location.pathname}`;
+  if (!webAppUrl.trim()) return base;
+  return `${base}?api=${encodeURIComponent(webAppUrl.trim())}`;
+}
+
+export function loadOfficerSessionToken(): string {
+  try {
+    return sessionStorage.getItem(SESSION_AUTH_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveOfficerSessionToken(token: string): void {
+  try {
+    if (token) {
+      sessionStorage.setItem(SESSION_AUTH_TOKEN_KEY, token);
+    } else {
+      sessionStorage.removeItem(SESSION_AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage issues
+  }
+}
+
 export function loadSavedConfig(fallback: GasConfig): GasConfig {
+  const envUrl =
+    typeof import.meta.env?.VITE_GAS_WEBAPP_URL === 'string'
+      ? import.meta.env.VITE_GAS_WEBAPP_URL.trim()
+      : '';
+  const sharedUrl = readSharedApiUrlFromLocation();
   try {
     const raw = localStorage.getItem(STORAGE_CONFIG_KEY);
-    if (!raw) return fallback;
+    if (!raw) {
+      return {
+        ...fallback,
+        webAppUrl: sharedUrl || (isValidGasUrl(envUrl) ? envUrl : fallback.webAppUrl),
+        secretToken: '',
+      };
+    }
     const parsed = JSON.parse(raw) as Partial<GasConfig>;
     return {
       ...fallback,
       ...parsed,
+      // หากมี ?api=... ในลิงก์ที่แชร์ ให้ใช้ URL จากลิงก์นั้นเสมอ
+      webAppUrl: sharedUrl || parsed.webAppUrl || (isValidGasUrl(envUrl) ? envUrl : fallback.webAppUrl),
+      // ไม่เก็บรหัสผ่านไว้ถาวรใน localStorage เพื่อความปลอดภัยบนเครื่องที่แชร์
+      secretToken: '',
       departments:
         Array.isArray(parsed.departments) && parsed.departments.length > 0
           ? parsed.departments
           : fallback.departments,
     };
   } catch {
-    return fallback;
+    return {
+      ...fallback,
+      webAppUrl: sharedUrl || (isValidGasUrl(envUrl) ? envUrl : fallback.webAppUrl),
+      secretToken: '',
+    };
   }
 }
 
 export function saveConfig(config: GasConfig): void {
   try {
-    localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(config));
+    // ไม่บันทึก secretToken ลง localStorage
+    const safeConfig: GasConfig = { ...config, secretToken: '' };
+    localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(safeConfig));
   } catch {
     // Ignore storage quota issues
   }
@@ -292,6 +356,67 @@ export async function fetchDocumentsFromGas(config: GasConfig): Promise<SarabanD
   return legacyJson.map((item) =>
     normalizeRemoteDocument(item as Record<string, unknown>, config.fiscalYearBE)
   );
+}
+
+export async function verifyOfficerAuth(
+  config: GasConfig,
+  token: string
+): Promise<{ ok: boolean; authConfigured?: boolean; message: string }> {
+  if (!isValidGasUrl(config.webAppUrl)) {
+    return { ok: false, message: 'ยังไม่ได้ตั้งค่า Web App URL ที่ถูกต้อง' };
+  }
+  const testConfig: GasConfig = { ...config, secretToken: token.trim() };
+  try {
+    const result = await callGasPost<{ authConfigured?: boolean }>(
+      testConfig,
+      'verifyAuth',
+      undefined,
+      15000
+    );
+    if (result.ok) {
+      return {
+        ok: true,
+        authConfigured: result.data?.authConfigured,
+        message: result.message || 'เข้าสู่ระบบเจ้าหน้าที่สำเร็จ',
+      };
+    }
+
+    // รองรับกรณีผู้ใช้ยังใช้ Code.gs เวอร์ชัน 2.1 เดิมที่ยังไม่มี action: verifyAuth
+    // (ใน v2.1 คำสั่ง ping จะตรวจสอบ SECRET_TOKEN ฝั่งเซิร์ฟเวอร์ให้)
+    if (String(result.error || '').includes('verifyAuth')) {
+      const pingCheck = await callGasPost<{ authConfigured?: boolean }>(
+        testConfig,
+        'ping',
+        undefined,
+        15000
+      );
+      if (pingCheck.ok) {
+        return {
+          ok: true,
+          authConfigured: pingCheck.data?.authConfigured,
+          message:
+            'เข้าสู่ระบบเจ้าหน้าที่สำเร็จ (แนะนำให้อัปเดต Code.gs เวอร์ชันล่าสุดจากเมนู "โค้ด Apps Script")',
+        };
+      }
+      return {
+        ok: false,
+        message: pingCheck.error || 'รหัสผ่านเจ้าหน้าที่ไม่ถูกต้อง',
+      };
+    }
+
+    return {
+      ok: false,
+      message: result.error || 'รหัสผ่านเจ้าหน้าที่ไม่ถูกต้อง',
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : 'ไม่สามารถตรวจสอบสิทธิ์กับ Google Apps Script ได้',
+    };
+  }
 }
 
 export async function createDocumentInGas(
