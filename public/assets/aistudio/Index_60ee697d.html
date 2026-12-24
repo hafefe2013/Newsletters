@@ -1,0 +1,1138 @@
+!DOCTYPE html
+html lang=th
+head
+    meta charset=UTF-8
+    meta name=viewport content=width=device-width, initial-scale=1.0
+    titleระบบจดหมายข่าวtitle !-- เปลี่ยนหัวข้อ --
+    script src=httpscdn.tailwindcss.comscript
+    script
+        tailwind.config = {
+            theme {
+                extend {
+                    colors {
+                        primary '#006B5E',
+                        secondary '#008B7A',
+                        light '#e6f7f5',
+                    }
+                }
+            }
+        }
+    script
+    link href=httpscdnjs.cloudflare.comajaxlibsfont-awesome6.0.0-beta3cssall.min.css rel=stylesheet
+    style
+        @import url('httpsfonts.googleapis.comcss2family=Sarabunwght@300;400;500;600;700&display=swap');
+        body {
+            font-family 'Sarabun', sans-serif;
+        }
+        .modal {
+            transition opacity 0.25s ease;
+        }
+        .modal-active {
+            overflow-y visible !important;
+            overflow-x hidden;
+        }
+        .pagination-btn.active {
+            background-color #006B5E;
+            color white;
+        }
+        .thumbnail-grid {
+            display grid;
+            grid-template-columns repeat(auto-fill, minmax(200px, 1fr));
+            gap 1rem;
+        }
+        @media (min-width 768px) {
+            .thumbnail-grid {
+                grid-template-columns repeat(3, 1fr);
+            }
+        }
+        @media (min-width 1024px) {
+            .thumbnail-grid {
+                grid-template-columns repeat(6, 1fr);
+            }
+        }
+        .file-chip {
+            display flex;
+            align-items center;
+            gap 0.5rem;
+            padding 0.25rem 0.5rem;
+            background-color #e6f7f5;
+            border-radius 0.375rem;
+            font-size 0.75rem;
+            color #006B5E;
+        }
+        .file-chip .remove-file-btn {
+            cursor pointer;
+            color #dc2626;
+        }
+        .page-count-badge {
+            position absolute;
+            top 6px;
+            right 6px;
+            background-color rgba(0, 107, 94, 0.9);
+            color white;
+            font-size 0.7rem;
+            padding 2px 6px;
+            border-radius 9999px;
+        }
+    style
+head
+body class=bg-gray-50
+    !-- Header --
+    header class=bg-primary text-white shadow-md
+        div class=container mx-auto px-4 py-3 flex items-center justify-between
+            div class=flex items-center space-x-4
+                img src=httpsencrypted-tbn0.gstatic.comimagesq=tbnANd9GcTKDEuoARddqe0c8gEUYQqwJFq7uYFMrqJ9y4J1gnI8NRWIGaMt9Xu-s2A&s=10 alt=โลโก้โรงเรียน class=h-14
+                div
+                    h1 class=text-2xl font-boldระบบจดหมายข่าวh1 !-- เปลี่ยนหัวข้อ --
+                    p class=text-smกรมทหารราบที่ 151p !-- เปลี่ยนชื่อโรงเรียน --
+                div
+            div
+            div class=flex items-center space-x-2
+                !-- ปุ่มเข้าสู่ระบบเจ้าหน้าที่ --
+                button id=staffLoginBtn class=bg-white text-primary hoverbg-light px-4 py-2 rounded-md font-medium flex items-center
+                    i class=fas fa-user-lock mr-2i เข้าสู่ระบบเจ้าหน้าที่
+                button
+                !-- ปุ่มเพิ่มจดหมายข่าว - จะถูกแสดงซ่อนด้วย JavaScript --
+                button id=addNewsletterBtn class=bg-white text-primary hoverbg-light px-4 py-2 rounded-md font-medium flex items-center hidden
+                    i class=fas fa-plus mr-2i เพิ่มจดหมายข่าว
+                button
+            div
+        div
+    header
+
+    !-- Main Content --
+    main class=container mx-auto px-4 py-6
+        !-- Search and Filter Section --
+        div class=bg-white rounded-lg shadow-md p-4 mb-6
+            div class=flex flex-col mdflex-row mditems-center mdjustify-between gap-4
+                div class=flex flex-col mdflex-row gap-4 mditems-center flex-1
+                    div class=flex-1
+                        label class=block text-sm font-medium text-gray-700 mb-1ค้นหาlabel
+                        input type=text id=searchInput placeholder=ค้นหาจากเลขที่คำสั่ง, หัวข้อข่าว... 
+                            class=w-full px-3 py-2 border border-gray-300 rounded-md focusoutline-none focusring-2 focusring-primary
+                    div
+                    div class=w-full mdw-48
+                        label class=block text-sm font-medium text-gray-700 mb-1วันที่เริ่มต้นlabel
+                        input type=date id=startDate 
+                            class=w-full px-3 py-2 border border-gray-300 rounded-md focusoutline-none focusring-2 focusring-primary
+                    div
+                    div class=w-full mdw-48
+                        label class=block text-sm font-medium text-gray-700 mb-1วันที่สิ้นสุดlabel
+                        input type=date id=endDate 
+                            class=w-full px-3 py-2 border border-gray-300 rounded-md focusoutline-none focusring-2 focusring-primary
+                    div
+                div
+                div class=flex items-end
+                    button id=searchBtn class=bg-primary text-white hoverbg-secondary px-4 py-2 rounded-md font-medium
+                        i class=fas fa-search mr-2i ค้นหา
+                    button
+                div
+            div
+        div
+
+        !-- Year Filter Tabs --
+        div class=mb-6 overflow-x-auto
+            div class=inline-flex space-x-1 bg-white rounded-lg shadow p-1 min-w-full id=yearTabsContainer
+                button class=year-tab px-4 py-2 rounded-md font-medium bg-primary text-white data-year=allทั้งหมดbutton
+                !-- Year tabs will be dynamically inserted here --
+            div
+        div
+
+        !-- Newsletter Table --
+        div class=bg-white rounded-lg shadow-md overflow-hidden mb-6
+            div class=overflow-x-auto
+                table class=min-w-full divide-y divide-gray-200
+                    thead class=bg-primary text-white
+                        tr
+                            th scope=col class=px-6 py-3 text-left text-sm font-mediumที่th
+                            th scope=col class=px-6 py-3 text-left text-sm font-mediumเลขที่หนังสือth
+                            th scope=col class=px-6 py-3 text-left text-sm font-mediumหัวข้อข่าวth
+                            th scope=col class=px-6 py-3 text-left text-sm font-mediumวันที่th
+                            th scope=col class=px-6 py-3 text-left text-sm font-mediumจำนวนหน้าth
+                            th scope=col class=px-6 py-3 text-center text-sm font-mediumดูจดหมายข่าวth
+                            th scope=col class=px-6 py-3 text-center text-sm font-mediumจัดการth
+                        tr
+                    thead
+                    tbody class=bg-white divide-y divide-gray-200 id=newsletterTableBody
+                        !-- Sample data --
+                    tbody
+                table
+            div
+            
+            !-- Table Footer --
+            div class=px-6 py-4 flex flex-col smflex-row justify-between items-center bg-gray-50
+                div class=flex items-center mb-4 smmb-0
+                    span class=text-sm text-gray-700 mr-2แสดงspan
+                    select id=rowsPerPage class=border border-gray-300 rounded-md px-2 py-1 focusoutline-none focusring-2 focusring-primary
+                        option value=1010option
+                        option value=2020option
+                        option value=5050option
+                        option value=100100option
+                    select
+                    span class=text-sm text-gray-700 ml-2รายการspan
+                div
+                div class=flex items-center space-x-1 id=paginationControls
+                    !-- Pagination buttons will be inserted here --
+                div
+            div
+        div
+
+        !-- Newsletter Thumbnails --
+        div class=bg-white rounded-lg shadow-md p-6 mb-6
+            h2 class=text-xl font-semibold text-primary mb-4จดหมายข่าวล่าสุดh2
+            div class=thumbnail-grid id=newsletterThumbnails
+                !-- Thumbnails will be inserted here --
+            div
+        div
+    main
+
+    !-- Staff Login Modal --
+    div id=staffLoginModal class=modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50
+        div class=modal-overlay absolute w-full h-full bg-gray-900 opacity-50div
+        div class=modal-container bg-white w-1112 mdmax-w-sm mx-auto rounded-lg shadow-lg z-50 overflow-y-auto max-h-[90vh]
+            div class=modal-content py-4 text-left px-6
+                div class=flex justify-between items-center pb-3
+                    p class=text-xl font-bold text-primaryเข้าสู่ระบบเจ้าหน้าที่p
+                    button class=modal-close-staff-login cursor-pointer z-50
+                        i class=fas fa-times text-gray-500 hovertext-gray-700i
+                    button
+                div
+                form id=staffLoginForm class=space-y-4
+                    div
+                        label for=staffPassword class=block text-sm font-medium text-gray-700 mb-1รหัสผ่านlabel
+                        input type=password id=staffPassword class=w-full px-3 py-2 border border-gray-300 rounded-md focusoutline-none focusring-2 focusring-primary required
+                    div
+                    div class=flex justify-end pt-2
+                        button type=button id=staffLogoutBtn class=bg-red-600 hoverbg-red-700 text-white font-medium py-2 px-4 rounded-md mr-2 hidden
+                            i class=fas fa-sign-out-alt mr-2i ออกจากระบบ
+                        button
+                        button type=submit id=loginSubmitBtn class=bg-primary hoverbg-secondary text-white font-medium py-2 px-4 rounded-md
+                            เข้าสู่ระบบ
+                        button
+                    div
+                form
+            div
+        div
+    div
+
+
+    !-- AddEdit Newsletter Modal --
+    div id=newsletterModal class=modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50
+        div class=modal-overlay absolute w-full h-full bg-gray-900 opacity-50div
+        
+        div class=modal-container bg-white w-1112 mdmax-w-md mx-auto rounded-lg shadow-lg z-50 overflow-y-auto max-h-[90vh]
+            div class=modal-content py-4 text-left px-6
+                div class=flex justify-between items-center pb-3
+                    p class=text-xl font-bold text-primary id=modalTitleเพิ่มจดหมายข่าวp
+                    button class=modal-close cursor-pointer z-50
+                        i class=fas fa-times text-gray-500 hovertext-gray-700i
+                    button
+                div
+
+                form id=newsletterForm class=space-y-4
+                    input type=hidden id=newsletterId
+                    
+                    !-- Issue Number, Month, Year --
+                    div class=flex space-x-4
+                        !-- คำสั่งที่ --
+                        div class=flex-1
+                            label class=block text-sm font-medium text-gray-700 mb-1คำสั่งที่label
+                            input type=text id=issueNumber name=issueNumber required placeholder=เช่น 12 หรือ 121 
+                                class=w-full px-3 py-2 border border-gray-300 rounded-md focusoutline-none focusring-2 focusring-primary
+                        div
+
+                        !-- วันที่ (Dropdown 1-31) --
+                        div class=flex-1
+                            label class=block text-sm font-medium text-gray-700 mb-1วันที่label
+                            select id=issueDay name=issueDay required
+                                class=w-full px-3 py-2 border border-gray-300 rounded-md focusoutline-none focusring-2 focusring-primary
+                                option value=เลือกวันที่option
+                                !-- สร้าง option 1–31 ด้วย JavaScript --
+                            select
+                        div
+
+                        !-- เดือน --
+                        div class=flex-1
+                            label class=block text-sm font-medium text-gray-700 mb-1เดือนlabel
+                            select id=issueMonth name=issueMonth required
+                                class=w-full px-3 py-2 border border-gray-300 rounded-md focusoutline-none focusring-2 focusring-primary
+                                option value=เลือกเดือนoption
+                                option value=มกราคมมกราคมoption
+                                option value=กุมภาพันธ์กุมภาพันธ์option
+                                option value=มีนาคมมีนาคมoption
+                                option value=เมษายนเมษายนoption
+                                option value=พฤษภาคมพฤษภาคมoption
+                                option value=มิถุนายนมิถุนายนoption
+                                option value=กรกฎาคมกรกฎาคมoption
+                                option value=สิงหาคมสิงหาคมoption
+                                option value=กันยายนกันยายนoption
+                                option value=ตุลาคมตุลาคมoption
+                                option value=พฤศจิกายนพฤศจิกายนoption
+                                option value=ธันวาคมธันวาคมoption
+                            select
+                        div
+
+                        !-- ปี --
+                        div class=flex-1
+                            label class=block text-sm font-medium text-gray-700 mb-1ปี (พ.ศ.)label
+                            input type=number id=issueYear name=issueYear required placeholder=เช่น 2568 
+                                class=w-full px-3 py-2 border border-gray-300 rounded-md focusoutline-none focusring-2 focusring-primary
+                        div
+                    div
+
+
+
+                    div
+                        label class=block text-sm font-medium text-gray-700 mb-1หัวข้อข่าวlabel
+                        input type=text id=newsletterSubject name=newsletterSubject required placeholder=หัวข้อหลักของจดหมายข่าว 
+                            class=w-full px-3 py-2 border border-gray-300 rounded-md focusoutline-none focusring-2 focusring-primary
+                    div
+                    
+                    div
+                        label class=block text-sm font-medium text-gray-700 mb-1
+                            อัปโหลดไฟล์ (รองรับหลายไฟล์หลายหน้าต่อการบันทึก 1 ครั้ง)
+                        label
+                        div class=flex items-center justify-center w-full
+                            label class=flex flex-col w-full h-32 border-2 border-dashed border-gray-300 rounded-lg hoverbg-gray-50 hoverborder-primary cursor-pointer
+                                div class=flex flex-col items-center justify-center pt-5 pb-6 id=uploadPlaceholder
+                                    i class=fas fa-cloud-upload-alt text-gray-400 text-3xl mb-2i
+                                    p class=text-sm text-gray-500คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวาง (เลือกได้หลายไฟล์)p
+                                    p class=text-xs text-gray-500รองรับไฟล์ JPG, JPEG, PNG และ PDFp
+                                div
+                                input id=fileUpload type=file class=hidden accept=.jpg,.jpeg,.png,.pdf multiple
+                            label
+                        div
+                        !-- แสดงรายการไฟล์ที่เลือกไฟล์เดิม พร้อมลำดับหน้า --
+                        div id=previewContainer class=hidden mt-3
+                            p class=text-xs text-gray-500 mb-2 id=fileCountLabelp
+                            div id=fileChipsContainer class=flex flex-wrap gap-2div
+                        div
+                    div
+                    div class=flex justify-end pt-2
+                        button type=button class=modal-close bg-gray-300 hoverbg-gray-400 text-gray-800 font-medium py-2 px-4 rounded-md mr-2
+                            ยกเลิก
+                        button
+                        button type=submit class=bg-primary hoverbg-secondary text-white font-medium py-2 px-4 rounded-md
+                            span id=submitBtnTextบันทึกspan
+                        button
+                    div
+                form
+            div
+        div
+    div
+
+    !-- Delete Confirmation Modal --
+    div id=deleteModal class=modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50
+        div class=modal-overlay absolute w-full h-full bg-gray-900 opacity-50div
+        
+        div class=modal-container bg-white w-1112 mdmax-w-md mx-auto rounded-lg shadow-lg z-50 overflow-y-auto
+            div class=modal-content py-4 text-left px-6
+                div class=flex justify-between items-center pb-3
+                    p class=text-xl font-bold text-red-600ยืนยันการลบp
+                    button class=modal-close cursor-pointer z-50
+                        i class=fas fa-times text-gray-500 hovertext-gray-700i
+                    button
+                div
+
+                p class=text-gray-700 mb-6คุณต้องการลบจดหมายข่าวนี้ใช่หรือไม่ การดำเนินการนี้ไม่สามารถย้อนกลับได้p
+
+                div class=flex justify-end pt-2
+                    button class=modal-close bg-gray-300 hoverbg-gray-400 text-gray-800 font-medium py-2 px-4 rounded-md mr-2
+                        ยกเลิก
+                    button
+                    button id=confirmDeleteBtn class=bg-red-600 hoverbg-red-700 text-white font-medium py-2 px-4 rounded-md
+                        ลบ
+                    button
+                div
+            div
+        div
+    div
+
+    !-- Multi-page Viewer Modal --
+    div id=pageViewerModal class=modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50
+        div class=modal-overlay absolute w-full h-full bg-gray-900 opacity-70div
+        div class=modal-container bg-white w-1112 mdmax-w-2xl mx-auto rounded-lg shadow-lg z-50 overflow-y-auto max-h-[85vh]
+            div class=modal-content py-4 text-left px-6
+                div class=flex justify-between items-center pb-3
+                    p class=text-xl font-bold text-primary id=pageViewerTitleหน้าจดหมายข่าวp
+                    button class=modal-close-page-viewer cursor-pointer z-50
+                        i class=fas fa-times text-gray-500 hovertext-gray-700i
+                    button
+                div
+                div class=grid grid-cols-2 smgrid-cols-3 gap-3 id=pageViewerGrid
+                    !-- รายการหน้าจะถูกสร้างด้วย JavaScript --
+                div
+            div
+        div
+    div
+
+    script
+         Set this to your deployed Apps Script Web App URL
+          โปรดแทนที่ 'YOUR_WEB_APP_URL_HERE' ด้วย URL จริงจาก Apps Script Web App ของคุณ 
+        const WEB_APP_URL = 'httpsscript.google.commacrossAKfycbxYKYVu9fyYtS5d3H3bPoNoMzCvRvd1JyAj4PPP2IlFwx2uhl00X7Kf_RMIeQVTcCHf6gexec'; 
+
+         ประเภทไฟล์ที่รองรับ
+        const VALID_FILE_TYPES = ['imagejpeg', 'imagejpg', 'imagepng', 'applicationpdf'];
+        const MAX_FILES_PER_SAVE = 30;  จำกัดจำนวนไฟล์หน้าสูงสุดต่อการบันทึก 1 ครั้ง (ป้องกัน payload ใหญ่เกินไป)
+
+         DOM Elements
+        const newsletterTableBody = document.getElementById('newsletterTableBody');
+        const newsletterThumbnails = document.getElementById('newsletterThumbnails');
+        const newsletterModal = document.getElementById('newsletterModal');
+        const deleteModal = document.getElementById('deleteModal');
+        const pageViewerModal = document.getElementById('pageViewerModal');
+        const pageViewerTitle = document.getElementById('pageViewerTitle');
+        const pageViewerGrid = document.getElementById('pageViewerGrid');
+        const newsletterForm = document.getElementById('newsletterForm');
+        const issueNumberInput = document.getElementById('issueNumber');
+        const issueMonthSelect = document.getElementById('issueMonth');
+        const issueYearInput = document.getElementById('issueYear');
+        const newsletterSubjectInput = document.getElementById('newsletterSubject'); 
+        const fileUpload = document.getElementById('fileUpload');
+        const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+        const previewContainer = document.getElementById('previewContainer');
+        const fileCountLabel = document.getElementById('fileCountLabel');
+        const fileChipsContainer = document.getElementById('fileChipsContainer');
+        const yearTabsContainer = document.getElementById('yearTabsContainer');
+        const searchInput = document.getElementById('searchInput');
+        const startDateInput = document.getElementById('startDate');
+        const endDateInput = document.getElementById('endDate');
+        const searchBtn = document.getElementById('searchBtn');
+        const rowsPerPageSelect = document.getElementById('rowsPerPage');
+        const addNewsletterBtn = document.getElementById('addNewsletterBtn'); 
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+        const paginationControls = document.getElementById('paginationControls');
+
+         New Staff Login DOM Elements
+        const staffLoginBtn = document.getElementById('staffLoginBtn');
+        const staffLoginModal = document.getElementById('staffLoginModal');
+        const staffLoginForm = document.getElementById('staffLoginForm');
+        const staffPasswordInput = document.getElementById('staffPassword');
+        const staffLogoutBtn = document.getElementById('staffLogoutBtn');
+        const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+
+
+         Current state
+        let allNewsletters = []; 
+        let filteredNewsletters = []; 
+        let currentYear = 'all';
+        let currentPage = 1;
+        let itemsPerPage = 10;
+        let currentEditId = null;
+        let deleteId = null;
+        let selectedFiles = [];  เปลี่ยนจากไฟล์เดี่ยว เป็น array รองรับหลายไฟล์หลายหน้า
+        let existingPagesForEdit = [];  เก็บ URL หน้าทีี่มีอยู่แล้วตอนแก้ไข (แสดงผลอย่างเดียว)
+
+         Hardcoded staff password (Client-side only)
+        const STAFF_PASSWORD = office151;
+        let isStaffLoggedIn = false;  Initial state
+
+         Months array for mapping month names (for parsing and display)
+        const months = [มกราคม, กุมภาพันธ์, มีนาคม, เมษายน, พฤษภาคม, มิถุนายน, กรกฎาคม, สิงหาคม, กันยายน, ตุลาคม, พฤศจิกายน, ธันวาคม];
+        const monthMap = {
+            มกราคม 0, กุมภาพันธ์ 1, มีนาคม 2, เมษายน 3,
+            พฤษภาคม 4, มิถุนายน 5, กรกฎาคม 6, สิงหาคม 7,
+            กันยายน 8, ตุลาคม 9, พฤศจิกายน 10, ธันวาคม 11
+        };
+
+
+         Initialize
+        document.addEventListener('DOMContentLoaded', () = {
+             ใส่ตัวเลือกวันที่ 1-31
+            const issueDaySelect = document.getElementById('issueDay');
+            for (let d = 1; d = 31; d++) {
+                const option = document.createElement('option');
+                option.value = d.toString().padStart(2, '0');
+                option.textContent = d;
+                issueDaySelect.appendChild(option);
+            }
+             ALWAYS reset UI on load if not using sessionStorage
+            updateStaffUI(false);  Make sure UI is reset to logged out state on every load
+            
+            fetchAndRenderNewsletters();
+            setupEventListeners();
+        });
+
+         Function to update UI based on staff login status
+        function updateStaffUI(loggedIn) {
+            isStaffLoggedIn = loggedIn;
+            if (loggedIn) {
+                addNewsletterBtn.classList.remove('hidden');
+                staffLoginBtn.classList.add('hidden');
+                staffLogoutBtn.classList.remove('hidden');  Show logout button in modal
+                loginSubmitBtn.classList.add('hidden');  Hide login button in modal
+            } else {
+                addNewsletterBtn.classList.add('hidden');
+                staffLoginBtn.classList.remove('hidden');
+                staffLogoutBtn.classList.add('hidden');  Hide logout button in modal
+                loginSubmitBtn.classList.remove('hidden');  Show login button in modal
+            }
+            renderNewslettersTable();  Re-render table to showhide editdelete buttons
+        }
+
+
+         Fetch data from Google Sheet
+        async function fetchAndRenderNewsletters() {
+            try {
+                const response = await fetch(`${WEB_APP_URL}action=getNewsletters`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status ${response.status}`);
+                }
+                allNewsletters = await response.json();
+                
+                 Convert ID and Date to appropriate types
+                allNewsletters = allNewsletters.map(nl = ({
+                    ...nl,
+                    ID parseInt(nl.ID),
+                    Date nl.Date,  Keep as string for display and comparison
+                    ImageUrls nl.ImageUrls  (nl.ImageUrl  [nl.ImageUrl]  []),
+                    DriveFileIds nl.DriveFileIds  (nl.DriveFileId  [nl.DriveFileId]  []),
+                    PageCount nl.PageCount  (nl.ImageUrls  nl.ImageUrls.length  (nl.ImageUrl  1  0))
+                }));
+
+                populateYearTabs();
+                filterNewsletters(); 
+                renderThumbnails();
+            } catch (error) {
+                console.error('Error fetching newsletters', error);
+                alert('ไม่สามารถโหลดข้อมูลจดหมายข่าวได้ กรุณาลองใหม่อีกครั้ง');
+            }
+        }
+
+         Setup Event Listeners
+        function setupEventListeners() {
+            staffLoginBtn.addEventListener('click', openStaffLoginModal);
+            staffLoginForm.addEventListener('submit', handleStaffLogin);
+            staffLogoutBtn.addEventListener('click', handleStaffLogout);
+
+
+            addNewsletterBtn.addEventListener('click', openAddModal);
+            document.querySelectorAll('.modal-close').forEach(btn = {
+                btn.addEventListener('click', closeModals);
+            });
+            document.querySelectorAll('.modal-overlay').forEach(overlay = {
+                overlay.addEventListener('click', closeModals);
+            });
+             New close button for staff login modal
+            document.querySelectorAll('.modal-close-staff-login').forEach(btn = {
+                btn.addEventListener('click', closeModals);
+            });
+            document.querySelectorAll('.modal-close-page-viewer').forEach(btn = {
+                btn.addEventListener('click', closeModals);
+            });
+
+
+            newsletterForm.addEventListener('submit', handleFormSubmit);
+            fileUpload.addEventListener('change', handleFileSelect);
+            searchInput.addEventListener('input', filterNewsletters); 
+            startDateInput.addEventListener('change', filterNewsletters);
+            endDateInput.addEventListener('change', filterNewsletters);
+            searchBtn.addEventListener('click', filterNewsletters); 
+            rowsPerPageSelect.addEventListener('change', () = {
+                itemsPerPage = parseInt(rowsPerPage.value);
+                currentPage = 1;
+                renderNewslettersTable();
+                renderPaginationButtons();
+            });
+            confirmDeleteBtn.addEventListener('click', confirmDelete);
+        }
+
+         Populate Year Tabs
+        function populateYearTabs() {
+            const years = new Set(allNewsletters.map(nl = new Date(nl.Date).getFullYear().toString()));
+            const sortedYears = Array.from(years).sort((a, b) = parseInt(b) - parseInt(a));  เรียงจากปีล่าสุดไปปีเก่า
+
+             ลบปุ่มปีเดิม (ยกเว้น ทั้งหมด)
+            yearTabsContainer.querySelectorAll('.year-tabnot([data-year=all])').forEach(tab = tab.remove());
+
+             ตั้งค่าให้แสดง ปีล่าสุด
+            currentYear = sortedYears[0];  👉 ปี ค.ศ. ล่าสุด เช่น 2024
+
+             สร้างปุ่มปีทั้งหมด
+            sortedYears.forEach((year, index) = {
+                const button = document.createElement('button');
+                button.className = 'year-tab px-4 py-2 rounded-md font-medium text-gray-700 hoverbg-light';
+                button.dataset.year = year;
+                button.textContent = parseInt(year) + 543;  แสดง พ.ศ.
+
+                 ปุ่มแรก (ปีล่าสุด) ให้มีพื้นหลัง
+                if (index === 0) {
+                    button.classList.add('bg-primary', 'text-white');
+                }
+
+                button.addEventListener('click', () = {
+                     ลบ active ปุ่มอื่น
+                    yearTabsContainer.querySelectorAll('.year-tab').forEach(t = t.classList.remove('bg-primary', 'text-white'));
+                    button.classList.add('bg-primary', 'text-white');
+
+                     ตั้งค่า currentYear ตามปุ่มที่คลิก
+                    currentYear = year;
+
+                     เรียกฟังก์ชันแสดงผล
+                    filterNewsletters();      ตาราง
+                    renderThumbnails();       รูปภาพขนาดย่อ
+                });
+
+                yearTabsContainer.appendChild(button);
+            });
+
+             เรียกฟังก์ชันตอนเริ่มต้นเพื่อแสดงปีล่าสุด
+            filterNewsletters();
+        }
+
+         Render newsletters table
+        function renderNewslettersTable() {
+            newsletterTableBody.innerHTML = '';
+            
+            const start = (currentPage - 1)  itemsPerPage;
+            const end = start + itemsPerPage;
+            const paginatedItems = filteredNewsletters.slice(start, end);
+            
+            if (paginatedItems.length === 0) {
+                newsletterTableBody.innerHTML = `
+                    tr
+                        td colspan=7 class=px-6 py-4 text-center text-gray-500ไม่พบข้อมูลจดหมายข่าวtd
+                    tr
+                `;
+                renderPaginationButtons(); 
+                return;
+            }
+            
+            paginatedItems.forEach((newsletter, index) = {
+                const row = document.createElement('tr');
+                row.className = index % 2 === 0  'bg-white'  'bg-gray-50';
+                
+                let formattedDate = '-';
+                if (newsletter.Date) {
+                    const date = new Date(newsletter.Date + 'T000000');
+                    if (!isNaN(date)) {
+                        formattedDate = date.toLocaleDateString('th-TH', {
+                            year 'numeric',
+                            month 'long',
+                            day 'numeric'
+                        });
+                    }
+                }
+
+                const pageCount = newsletter.PageCount  (newsletter.ImageUrls  newsletter.ImageUrls.length  1);
+                
+                row.innerHTML = `
+                    td class=px-6 py-4 whitespace-nowrap text-sm text-gray-900${start + index + 1}td
+                    td class=px-6 py-4 text-sm text-gray-900${newsletter.Name}td
+                    td class=px-6 py-4 text-sm text-gray-900${newsletter.Title}td
+                    td class=px-6 py-4 whitespace-nowrap text-sm text-gray-900${formattedDate}td
+                    td class=px-6 py-4 whitespace-nowrap text-sm text-gray-900${pageCount} หน้าtd
+                    td class=px-6 py-4 whitespace-nowrap text-center
+                        button class=view-pages-btn bg-primary text-white hoverbg-secondary px-3 py-1 rounded-md text-xs data-id=${newsletter.ID}
+                            i class=fas fa-eye mr-1i ดู
+                        button
+                    td
+                    td class=px-6 py-4 whitespace-nowrap text-center
+                        !-- ปุ่มจัดการ (แก้ไขลบ) - แสดงตามสถานะการล็อกอิน --
+                        div class=action-buttons ${isStaffLoggedIn  ''  'hidden'} 
+                            button class=edit-btn text-blue-600 hovertext-blue-800 mr-2 data-id=${newsletter.ID}
+                                i class=fas fa-editi
+                            button
+                            button class=delete-btn text-red-600 hovertext-red-800 data-id=${newsletter.ID}
+                                i class=fas fa-trash-alti
+                            button
+                        div
+                    td
+                `;
+                
+                newsletterTableBody.appendChild(row);
+            });
+
+            document.querySelectorAll('.view-pages-btn').forEach(btn = {
+                btn.addEventListener('click', () = openPageViewer(btn.dataset.id));
+            });
+            
+            document.querySelectorAll('.edit-btn').forEach(btn = {
+                btn.addEventListener('click', () = openEditModal(btn.dataset.id));
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn = {
+                btn.addEventListener('click', () = openDeleteModal(btn.dataset.id));
+            });
+
+            renderPaginationButtons();
+        }
+
+         Render pagination buttons
+        function renderPaginationButtons() {
+            paginationControls.innerHTML = '';
+            const totalPages = Math.ceil(filteredNewsletters.length  itemsPerPage);
+
+            const createButton = (text, page, isDisabled = false, isActive = false) = {
+                const button = document.createElement('button');
+                button.className = `pagination-btn px-3 py-1 rounded-md border border-gray-300 ${isActive  'active'  'hoverbg-light'} ${isDisabled  'opacity-50 cursor-not-allowed'  ''}`;
+                button.innerHTML = text;
+                button.disabled = isDisabled;
+                if (!isDisabled) {
+                    button.addEventListener('click', () = {
+                        currentPage = page;
+                        renderNewslettersTable();
+                    });
+                }
+                return button;
+            };
+
+            paginationControls.appendChild(createButton('i class=fas fa-angle-double-lefti', 1, currentPage === 1));
+            paginationControls.appendChild(createButton('i class=fas fa-angle-lefti', Math.max(1, currentPage - 1), currentPage === 1));
+
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, currentPage + 2);
+
+            if (endPage - startPage  4) {
+                if (startPage === 1) {
+                    endPage = Math.min(totalPages, startPage + 4);
+                } else if (endPage === totalPages) {
+                    startPage = Math.max(1, endPage - 4);
+                }
+            }
+
+            for (let i = startPage; i = endPage; i++) {
+                paginationControls.appendChild(createButton(i.toString(), i, false, i === currentPage));
+            }
+
+            paginationControls.appendChild(createButton('i class=fas fa-angle-righti', Math.min(totalPages, currentPage + 1), currentPage === totalPages));
+            paginationControls.appendChild(createButton('i class=fas fa-angle-double-righti', totalPages, currentPage === totalPages));
+        }
+
+         Render thumbnails (section below table)
+        function renderThumbnails() {
+            newsletterThumbnails.innerHTML = '';
+
+            const yearFiltered = currentYear !== 'all'
+                 filteredNewsletters.filter(nl = new Date(nl.Date).getFullYear().toString() === currentYear)
+                 filteredNewsletters;
+
+            if (yearFiltered.length === 0) {
+                newsletterThumbnails.innerHTML = `p class=text-gray-500 text-centerไม่พบจดหมายข่าวในปีที่เลือกp`;
+                return;
+            }
+
+            yearFiltered.forEach(newsletter = {
+                const imageUrlToDisplay = newsletter.ImageUrl  newsletter.ImageUrl  'httpsplacehold.co800x1100006B5EFFFFFFtext=No+Image';
+                const pageCount = newsletter.PageCount  (newsletter.ImageUrls  newsletter.ImageUrls.length  1);
+                const thumbnail = document.createElement('div');
+                thumbnail.className = 'flex flex-col items-center';
+                thumbnail.innerHTML = `
+                    div class=relative w-full aspect-[210297] mb-2 overflow-hidden rounded-lg shadow-md hovershadow-lg transition-shadow cursor-pointer
+                        img src=${imageUrlToDisplay} alt=${newsletter.Name} onerror=this.onerror=null;this.src='httpsplacehold.co800x1100006B5EFFFFFFtext=No+Image'; class=w-full h-full object-cover
+                        ${pageCount  1  `span class=page-count-badge${pageCount} หน้าspan`  ''}
+                        div class=absolute inset-0 bg-black bg-opacity-0 hoverbg-opacity-20 transition-opacity flex flex-col items-center justify-center space-y-2
+                            button class=view-thumbnail-btn opacity-0 hoveropacity-100 bg-primary text-white hoverbg-secondary px-3 py-1 rounded-md text-sm data-id=${newsletter.ID}
+                                i class=fas fa-eye mr-1i ดู
+                            button
+                        div
+                    div
+                    p class=text-sm text-center font-medium text-gray-800${newsletter.Name}p
+                `;
+                newsletterThumbnails.appendChild(thumbnail);
+
+                thumbnail.addEventListener('click', () = openPageViewer(newsletter.ID));
+            });
+        }
+
+         Filter newsletters
+        function filterNewsletters() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const startDateValue = startDateInput.value  new Date(startDateInput.value)  null;
+            const endDateValue = endDateInput.value  new Date(endDateInput.value)  null;
+            
+            filteredNewsletters = allNewsletters.filter(newsletter = {
+                 Filter by year
+                if (currentYear !== 'all') {
+                    const newsletterYear = new Date(newsletter.Date).getFullYear().toString();
+                    if (newsletterYear !== currentYear) return false;
+                }
+                
+                 Filter by search term
+                if (searchTerm && 
+                    !(newsletter.Name && newsletter.Name.toLowerCase().includes(searchTerm)) && 
+                    !(newsletter.Title && newsletter.Title.toLowerCase().includes(searchTerm)) &&
+                    !(newsletter.ID && newsletter.ID.toString().includes(searchTerm))
+                ) {
+                    return false;
+                }
+                
+                 Filter by date range
+                const newsletterDate = new Date(newsletter.Date);
+                if (startDateValue) startDateValue.setHours(0,0,0,0);
+                if (endDateValue) endDateValue.setHours(23,59,59,999);
+
+                if (startDateValue && newsletterDate  startDateValue) return false;
+                if (endDateValue && newsletterDate  endDateValue) return false;
+                
+                return true;
+            });
+            
+            filteredNewsletters.sort((a, b) = {
+                const dateA = new Date(a.Date);
+                const dateB = new Date(b.Date);
+                if (dateB.getTime() !== dateA.getTime()) {
+                    return dateB.getTime() - dateA.getTime();
+                }
+
+                const yearMatchA = a.Name.match(ปี (d+));
+                const yearA = yearMatchA  parseInt(yearMatchA[1])  0;
+                const yearMatchB = b.Name.match(ปี (d+));
+                const yearB = yearMatchB  parseInt(yearMatchB[1])  0;
+                if (yearB !== yearA) {
+                    return yearB - yearA;
+                }
+
+                const monthMatchA = a.Name.match(ประจำเดือน (.+) ปี);
+                const monthA = monthMatchA  monthMap[monthMatchA[1]]  -1;
+                const monthMatchB = b.Name.match(ประจำเดือน (.+) ปี);
+                const monthB = monthMatchB  monthMap[monthMatchB[1]]  -1;
+                if (monthB !== monthA) {
+                    return monthB - monthA;
+                }
+
+                const issueMatchA = a.Name.match(ฉบับที่ (d+));
+                const issueA = issueMatchA  parseInt(issueMatchA[1])  0;
+                const issueMatchB = b.Name.match(ฉบับที่ (d+));
+                const issueB = issueMatchB  parseInt(issueMatchB[1])  0;
+                return issueB - issueA;
+            });
+            
+            currentPage = 1;
+            renderNewslettersTable();
+        }
+
+         แสดง modal ดูจดหมายข่าวแบบหลายหน้า
+        function openPageViewer(id) {
+            const newsletter = allNewsletters.find(n = n.ID == id);
+            if (!newsletter) return;
+
+            const pages = (newsletter.ImageUrls && newsletter.ImageUrls.length  0)  newsletter.ImageUrls  [newsletter.ImageUrl];
+
+            pageViewerTitle.textContent = `${newsletter.Name} (${pages.length} หน้า)`;
+            pageViewerGrid.innerHTML = '';
+
+            pages.forEach((url, idx) = {
+                const isPdf = url.includes('drive.google.comfile');
+                const card = document.createElement('a');
+                card.href = url;
+                card.target = '_blank';
+                card.className = 'flex flex-col items-center border border-gray-200 rounded-lg p-2 hovershadow-md transition-shadow';
+                card.innerHTML = isPdf
+                     `div class=w-full aspect-[210297] flex items-center justify-center bg-gray-100 rounded-md mb-1
+                           i class=fas fa-file-pdf text-red-500 text-4xli
+                       div
+                       span class=text-xs text-gray-700หน้า ${idx + 1} (PDF)span`
+                     `img src=${url} class=w-full aspect-[210297] object-cover rounded-md mb-1 onerror=this.onerror=null;this.src='httpsplacehold.co800x1100006B5EFFFFFFtext=No+Image';
+                       span class=text-xs text-gray-700หน้า ${idx + 1}span`;
+                pageViewerGrid.appendChild(card);
+            });
+
+            pageViewerModal.classList.remove('opacity-0', 'pointer-events-none');
+            document.body.classList.add('modal-active');
+        }
+
+         Modal functions
+        function openAddModal() {
+            if (!isStaffLoggedIn) {
+                alert('เฉพาะเจ้าหน้าที่เท่านั้นที่มีสิทธิ์เพิ่มจดหมายข่าว');
+                return;
+            }
+            currentEditId = null;
+            document.getElementById('modalTitle').textContent = 'เพิ่มจดหมายข่าว';
+            document.getElementById('submitBtnText').textContent = 'บันทึก';
+            newsletterForm.reset();
+            issueYearInput.value = new Date().getFullYear() + 543;
+            selectedFiles = [];
+            existingPagesForEdit = [];
+            resetFileUploadUI();
+            
+            newsletterModal.classList.remove('opacity-0', 'pointer-events-none');
+            document.body.classList.add('modal-active');
+        }
+
+        function openEditModal(id) {
+            if (!isStaffLoggedIn) {
+                alert('เฉพาะเจ้าหน้าที่เท่านั้นที่มีสิทธิ์แก้ไขจดหมายข่าว');
+                return;
+            }
+            const newsletter = allNewsletters.find(n = n.ID == id);
+            if (!newsletter) return;
+            
+            currentEditId = id;
+            document.getElementById('modalTitle').textContent = 'แก้ไขจดหมายข่าว';
+            document.getElementById('submitBtnText').textContent = 'บันทึกการแก้ไข';
+            
+            document.getElementById('newsletterId').value = newsletter.ID;
+            const nameParts = newsletter.Name.match(เลขที่หนังสือ (d+) ประจำเดือน (.+) ปี (d+));
+            if (nameParts) {
+                issueNumberInput.value = nameParts[1];
+                issueMonthSelect.value = nameParts[2]; 
+                issueYearInput.value = nameParts[3]; 
+            }
+            newsletterSubjectInput.value = newsletter.Title; 
+            
+            selectedFiles = [];
+            existingPagesForEdit = (newsletter.ImageUrls && newsletter.ImageUrls.length  0)  newsletter.ImageUrls  (newsletter.ImageUrl  [newsletter.ImageUrl]  []);
+            fileUpload.value = '';
+            renderFileChips();  แสดงไฟล์เดิมที่มีอยู่ (ถ้าไม่เลือกไฟล์ใหม่ จะยังคงใช้ไฟล์เดิม)
+            
+            newsletterModal.classList.remove('opacity-0', 'pointer-events-none');
+            document.body.classList.add('modal-active');
+        }
+
+        function openDeleteModal(id) {
+            if (!isStaffLoggedIn) {
+                alert('เฉพาะเจ้าหน้าที่เท่านั้นที่มีสิทธิ์ลบจดหมายข่าว');
+                return;
+            }
+            deleteId = id;
+            deleteModal.classList.remove('opacity-0', 'pointer-events-none');
+            document.body.classList.add('modal-active');
+        }
+
+        function closeModals() {
+            document.querySelectorAll('.modal').forEach(modal = {
+                modal.classList.add('opacity-0', 'pointer-events-none');
+            });
+            document.body.classList.remove('modal-active');
+            selectedFiles = [];
+            existingPagesForEdit = [];
+            fileUpload.value = ''; 
+            resetFileUploadUI();
+             Clear password field on modal close
+            staffPasswordInput.value = ''; 
+        }
+
+        function resetFileUploadUI() {
+            uploadPlaceholder.classList.remove('hidden');
+            previewContainer.classList.add('hidden');
+            fileChipsContainer.innerHTML = '';
+            fileCountLabel.textContent = '';
+        }
+
+         แสดงรายการไฟล์ที่เลือกใหม่ (หรือไฟล์เดิมตอนแก้ไข ถ้ายังไม่ได้เลือกไฟล์ใหม่) เป็น chip พร้อมปุ่มลบ
+        function renderFileChips() {
+            fileChipsContainer.innerHTML = '';
+
+            if (selectedFiles.length  0) {
+                 มีการเลือกไฟล์ใหม่ - แสดงไฟล์ใหม่ (จะแทนที่ไฟล์เดิมทั้งหมดเมื่อบันทึก)
+                previewContainer.classList.remove('hidden');
+                uploadPlaceholder.classList.add('hidden');
+                fileCountLabel.textContent = `เลือกไฟล์ใหม่ ${selectedFiles.length} ไฟล์ (จะแทนที่ไฟล์เดิมทั้งหมด)`;
+
+                selectedFiles.forEach((file, idx) = {
+                    const isPdf = file.type === 'applicationpdf';
+                    const chip = document.createElement('div');
+                    chip.className = 'file-chip';
+                    chip.innerHTML = `
+                        i class=fas ${isPdf  'fa-file-pdf'  'fa-file-image'}i
+                        spanหน้า ${idx + 1} ${file.name}span
+                        i class=fas fa-times-circle remove-file-btn data-idx=${idx}i
+                    `;
+                    fileChipsContainer.appendChild(chip);
+                });
+
+                fileChipsContainer.querySelectorAll('.remove-file-btn').forEach(btn = {
+                    btn.addEventListener('click', (ev) = {
+                        const idx = parseInt(ev.currentTarget.dataset.idx);
+                        selectedFiles.splice(idx, 1);
+                        renderFileChips();
+                    });
+                });
+            } else if (existingPagesForEdit.length  0) {
+                 ไม่มีการเลือกไฟล์ใหม่ แต่กำลังแก้ไขและมีไฟล์เดิมอยู่ - แสดงไฟล์เดิม (คงไว้ถ้าไม่อัปโหลดไฟล์ใหม่)
+                previewContainer.classList.remove('hidden');
+                uploadPlaceholder.classList.remove('hidden');
+                fileCountLabel.textContent = `ไฟล์ปัจจุบัน ${existingPagesForEdit.length} หน้า (เลือกไฟล์ใหม่เพื่อแทนที่ทั้งหมด)`;
+
+                existingPagesForEdit.forEach((url, idx) = {
+                    const isPdf = url.includes('drive.google.comfile');
+                    const chip = document.createElement('a');
+                    chip.href = url;
+                    chip.target = '_blank';
+                    chip.className = 'file-chip';
+                    chip.innerHTML = `i class=fas ${isPdf  'fa-file-pdf'  'fa-file-image'}ispanหน้า ${idx + 1}span`;
+                    fileChipsContainer.appendChild(chip);
+                });
+            } else {
+                resetFileUploadUI();
+            }
+        }
+
+         Form submission handling
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            const issueNumber = issueNumberInput.value;
+            const issueMonth = issueMonthSelect.value;
+            const issueYear = issueYearInput.value;
+            const newsletterSubject = newsletterSubjectInput.value; 
+
+            const newsletterName = `เลขที่หนังสือ ${issueNumber} ประจำเดือน ${issueMonth} ปี ${issueYear}`;
+
+            const formData = new FormData();
+            formData.append('newsletterName', newsletterName);
+            formData.append('newsletterTitle', newsletterSubject); 
+             รวมวันเดือนปี เป็นวันที่
+            const day = document.getElementById('issueDay').value;
+            const month = issueMonthSelect.value;
+            const year = issueYearInput.value;
+
+            const monthMap = {
+                มกราคม 01, กุมภาพันธ์ 02, มีนาคม 03, เมษายน 04,
+                พฤษภาคม 05, มิถุนายน 06, กรกฎาคม 07, สิงหาคม 08,
+                กันยายน 09, ตุลาคม 10, พฤศจิกายน 11, ธันวาคม 12
+            };
+
+            const formattedDate = `${parseInt(year) - 543}-${monthMap[month]  '01'}-${day}`;
+            formData.append('newsletterDate', formattedDate);
+
+            const submitBtn = document.querySelector('#newsletterForm button[type=submit]');
+            const originalBtnText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'i class=fas fa-spinner fa-spin mr-2i กำลังบันทึก...';
+
+            try {
+                if (selectedFiles.length  0) {
+                     แปลงไฟล์ทั้งหมด (หลายหน้า) เป็น base64 แล้วแนบไปพร้อมกันในการบันทึกครั้งเดียว
+                    for (const file of selectedFiles) {
+                        const base64 = await new Promise((resolve, reject) = {
+                            const reader = new FileReader();
+                            reader.onloadend = () = resolve(reader.result.split(',')[1]);
+                            reader.onerror = reject;
+                            reader.readAsDataURL(file);
+                        });
+                        formData.append('files', base64);
+                        formData.append('fileNames', file.name);
+                        formData.append('fileTypes', file.type);
+                    }
+                }
+                
+                let action = currentEditId  'editNewsletter'  'addNewsletter';
+                if (currentEditId) {
+                    formData.append('newsletterId', currentEditId);
+                }
+
+                const response = await fetch(`${WEB_APP_URL}action=${action}`, {
+                    method 'POST',
+                    body formData
+                });
+                
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    alert(result.message);
+                    await fetchAndRenderNewsletters(); 
+                    closeModals();
+                } else {
+                    alert('เกิดข้อผิดพลาด ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error submitting form', error);
+                alert('ไม่สามารถดำเนินการได้ กรุณาลองใหม่อีกครั้ง');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnText;
+            }
+        }
+
+         File handling - รองรับการเลือกหลายไฟล์ (หลายหน้า) พร้อมกันในครั้งเดียว
+        function handleFileSelect(e) {
+            const files = Array.from(e.target.files  []);
+            if (files.length === 0) {
+                return;
+            }
+
+            if (files.length  MAX_FILES_PER_SAVE) {
+                alert(`เลือกไฟล์ได้สูงสุด ${MAX_FILES_PER_SAVE} ไฟล์ต่อการบันทึก 1 ครั้ง`);
+                fileUpload.value = '';
+                return;
+            }
+
+            const invalidFiles = files.filter(f = !VALID_FILE_TYPES.includes(f.type));
+            if (invalidFiles.length  0) {
+                alert('กรุณาเลือกไฟล์รูปภาพ JPG, JPEG, PNG หรือไฟล์ PDF เท่านั้น');
+                fileUpload.value = '';
+                return;
+            }
+
+             เพิ่มไฟล์ใหม่ที่เลือกเข้าไปต่อจากไฟล์ที่เลือกไว้ก่อนหน้า (สะสมได้หลายครั้ง ก่อนกดบันทึก)
+            selectedFiles = selectedFiles.concat(files);
+            fileUpload.value = '';  เคลียร์ input เพื่อให้เลือกไฟล์ซ้ำเพิ่มไฟล์ได้อีก
+            renderFileChips();
+        }
+
+         Delete newsletter
+        async function confirmDelete() {
+            if (!deleteId) return;
+            
+            const deleteBtn = document.getElementById('confirmDeleteBtn');
+            const originalBtnText = deleteBtn.innerHTML;
+            deleteBtn.disabled = true;
+            deleteBtn.innerHTML = 'i class=fas fa-spinner fa-spin mr-2i กำลังลบ...';
+
+            try {
+                const response = await fetch(`${WEB_APP_URL}action=deleteNewsletter&newsletterId=${deleteId}`, {
+                    method 'POST' 
+                });
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    alert(result.message);
+                    await fetchAndRenderNewsletters(); 
+                    closeModals();
+                } else {
+                    alert('เกิดข้อผิดพลาดในการลบ ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error deleting newsletter', error);
+                alert('ไม่สามารถลบจดหมายข่าวได้ กรุณาลองใหม่อีกครั้ง');
+            } finally {
+                deleteBtn.disabled = false;
+                deleteBtn.innerHTML = originalBtnText;
+            }
+        }
+
+         Staff Login Functions
+        function openStaffLoginModal() {
+            staffLoginModal.classList.remove('opacity-0', 'pointer-events-none');
+            document.body.classList.add('modal-active');
+             Hide login button and show logout if already logged in
+            if (isStaffLoggedIn) {
+                loginSubmitBtn.classList.add('hidden');
+                staffLogoutBtn.classList.remove('hidden');
+            } else {
+                loginSubmitBtn.classList.remove('hidden');
+                staffLogoutBtn.classList.add('hidden');
+            }
+            staffPasswordInput.focus();  Focus on password input
+        }
+
+        function handleStaffLogin(e) {
+            e.preventDefault();
+            const password = staffPasswordInput.value;
+            if (password === STAFF_PASSWORD) {
+                isStaffLoggedIn = true;
+                 sessionStorage.setItem('isStaffLoggedIn', 'true');  REMOVED No persistence on refresh
+                updateStaffUI(true);
+                closeModals();
+                alert('เข้าสู่ระบบเจ้าหน้าที่เรียบร้อยแล้ว');
+            } else {
+                alert('รหัสผ่านไม่ถูกต้อง');
+                staffPasswordInput.value = '';  Clear password on wrong attempt
+                staffPasswordInput.focus();
+            }
+        }
+
+        function handleStaffLogout() {
+            isStaffLoggedIn = false;
+             sessionStorage.removeItem('isStaffLoggedIn');  REMOVED No persistence on refresh
+            updateStaffUI(false);
+            closeModals();
+            alert('ออกจากระบบเจ้าหน้าที่เรียบร้อยแล้ว');
+        }
+
+    script
+body
+html

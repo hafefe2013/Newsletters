@@ -1,0 +1,6 @@
+{
+  "name": "สารบรรณดิจิทัล — ระบบจัดเก็บเอกสารราชการและ Apps Script",
+  "description": "ระบบต้นแบบจัดเก็บเอกสารราชการตามระเบียบสำนักนายกรัฐมนตรีว่าด้วยงานสารบรรณ พร้อมเครื่องมือสร้างโค้ด Google Apps Script และเชื่อมต่อ Google Drive / Google Sheets",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
