@@ -102,9 +102,9 @@ export function AppsScriptStudio({ config, onGoSettings }: AppsScriptStudioProps
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
       {/* Code Viewer */}
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white lg:col-span-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
-          <div className="flex items-center gap-1 rounded-md bg-slate-100 p-1">
+      <div className="overflow-hidden rounded border border-[#E2DDD3] bg-white lg:col-span-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DDD3] px-5 py-3">
+          <div className="flex items-center gap-1 rounded-md bg-[#F0EDE6] p-1">
             {FILE_TABS.map((tab) => (
               <button
                 key={tab.id}
@@ -131,7 +131,7 @@ export function AppsScriptStudio({ config, onGoSettings }: AppsScriptStudioProps
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-[#D4CEC2] bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-[#FAF8F4]"
             >
               <Download className="h-3.5 w-3.5" />
               ดาวน์โหลด
@@ -139,7 +139,7 @@ export function AppsScriptStudio({ config, onGoSettings }: AppsScriptStudioProps
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#162C49]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded bg-[#182B42] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#101F31]"
             >
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? 'คัดลอกแล้ว' : 'คัดลอกโค้ด'}
@@ -156,11 +156,11 @@ export function AppsScriptStudio({ config, onGoSettings }: AppsScriptStudioProps
 
       {/* Deployment Guide & Embedded Config Summary */}
       <div className="space-y-5 lg:col-span-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className="rounded border border-[#E2DDD3] bg-white p-5">
           <h3 className="text-sm font-semibold text-slate-900">
             ค่าที่ฝังอยู่ในโค้ดชุดนี้โดยอัตโนมัติ
           </h3>
-          <dl className="mt-3 divide-y divide-slate-200 text-xs">
+          <dl className="mt-3 divide-y divide-[#ECE8DF] text-xs">
             <div className="flex justify-between gap-3 py-2">
               <dt className="text-slate-500">ชื่อชีตทะเบียน</dt>
               <dd className="truncate font-mono text-slate-900">
@@ -203,18 +203,18 @@ export function AppsScriptStudio({ config, onGoSettings }: AppsScriptStudioProps
           <button
             type="button"
             onClick={onGoSettings}
-            className="mt-4 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="mt-4 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-[#FAF8F4]"
           >
             แก้ไขค่าการตั้งค่าและเชื่อมต่อ URL
           </button>
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className="rounded border border-[#E2DDD3] bg-white p-5">
           <h3 className="text-sm font-semibold text-slate-900">ขั้นตอนติดตั้งบน Google Apps Script</h3>
           <ol className="mt-4 space-y-4">
             {DEPLOY_STEPS.map((step, i) => (
               <li key={step.title} className="flex gap-3 text-xs">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300 font-mono text-[11px] font-medium tabular-nums text-slate-700">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#D4CEC2] font-mono text-[11px] font-medium tabular-nums text-slate-700">
                   {i + 1}
                 </span>
                 <div>

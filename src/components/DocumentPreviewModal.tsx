@@ -273,35 +273,35 @@ export function DocumentPreviewModal({
 
   return (
     <div
-      className="print-only-sheet fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-3 sm:p-6"
+      className="print-only-sheet fixed inset-0 z-50 flex items-center justify-center bg-[#0F1B2B]/60 p-3 backdrop-blur-[1px] sm:p-6"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`แสดงเอกสาร ${doc.registerNo}`}
     >
       <div
-        className="print-only-sheet flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl"
+        className="print-only-sheet flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded border border-[#D8D2C6] bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Viewer Toolbar */}
-        <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3.5">
+        <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DDD3] bg-[#FAF8F4] px-5 py-3.5">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#646B75]">
               <span>{typeMeta.label}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono font-medium tabular-nums text-slate-800">
+              <span aria-hidden="true" className="text-[#CFC9BE]">·</span>
+              <span className="font-mono font-medium tabular-nums text-[#182B42]">
                 {doc.registerNo}
               </span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="text-[#CFC9BE]">·</span>
               <span className="font-mono tabular-nums">{doc.docNumber}</span>
               {totalPages > 1 && (
                 <>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="text-[#CFC9BE]">·</span>
                   <span className="tabular-nums">{totalPages} หน้า</span>
                 </>
               )}
             </div>
-            <h2 className="mt-0.5 truncate text-sm font-semibold text-slate-900 sm:text-base">
+            <h2 className="font-doc mt-0.5 truncate text-[16px] font-bold text-[#182B42] sm:text-[17px]">
               {doc.subject}
             </h2>
           </div>
@@ -428,7 +428,7 @@ export function DocumentPreviewModal({
         </div>
 
         {/* Document Viewport */}
-        <div className="print-only-sheet flex-1 overflow-auto bg-[#E5E7EB] p-4 sm:p-6">
+        <div className="print-only-sheet flex-1 overflow-auto bg-[#E4E0D8] p-4 sm:p-6">
           {loadingFile ? (
             <div className="flex h-full items-center justify-center text-sm text-slate-600">
               กำลังเปิดเอกสาร...
@@ -496,7 +496,7 @@ export function DocumentPreviewModal({
             />
           ) : (
             /* A4 Official Document Preview Sheet for records without an attached binary */
-            <div className="mx-auto max-w-[794px] rounded-sm border border-slate-300 bg-white px-8 py-10 shadow-md sm:px-14 sm:py-12">
+            <div className="font-doc mx-auto max-w-[794px] rounded-sm border border-[#D4CEC2] bg-white px-8 py-10 shadow-md sm:px-14 sm:py-12">
               {/* Top Stamps */}
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-300 pb-6">
                 <div className="rounded-sm border border-slate-400 px-3.5 py-2 text-xs text-slate-800">

@@ -187,7 +187,7 @@ export function DocumentForm({
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
       {/* Main Form Column */}
-      <div className="space-y-6 rounded-lg border border-slate-200 bg-white p-6 lg:col-span-8">
+      <div className="space-y-6 rounded border border-[#E2DDD3] bg-white p-6 lg:col-span-8">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
             จัดเก็บเอกสารที่ลงนามแล้วภายในหน่วยงาน
@@ -200,7 +200,7 @@ export function DocumentForm({
         </div>
 
         {/* Document Type Selector */}
-        <div className="border-t border-slate-200 pt-5">
+        <div className="border-t border-[#E2DDD3] pt-5">
           <label className="block text-xs font-medium text-slate-600">ประเภทเอกสารภายใน</label>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {(Object.keys(REGISTER_TYPE_META) as RegisterType[]).map((key) => {
@@ -211,10 +211,10 @@ export function DocumentForm({
                   key={key}
                   type="button"
                   onClick={() => setRegisterType(key)}
-                  className={`rounded-md border px-3 py-2 text-center text-xs font-medium transition-colors ${
+                  className={`rounded border px-3 py-2 text-center text-xs font-medium transition-colors ${
                     active
-                      ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                      ? 'border-[#182B42] bg-[#182B42] text-white'
+                      : 'border-[#D4CEC2] bg-white text-slate-700 hover:bg-[#FAF8F4]'
                   }`}
                 >
                   {meta.shortLabel}
@@ -236,7 +236,7 @@ export function DocumentForm({
               value={docNumber}
               onChange={(e) => setDocNumber(e.target.value)}
               placeholder="เช่น คำสั่งที่ 39/2569"
-              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+              className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
             />
           </div>
           <div>
@@ -245,7 +245,7 @@ export function DocumentForm({
               type="date"
               value={docDate}
               onChange={(e) => setDocDate(e.target.value)}
-              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+              className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 text-sm tabular-nums text-slate-900 focus:border-[#182B42] focus:outline-none"
             />
           </div>
           <div>
@@ -256,7 +256,7 @@ export function DocumentForm({
               max={2650}
               value={fiscalYearBE}
               onChange={(e) => setFiscalYearBE(Number(e.target.value) || config.fiscalYearBE)}
-              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-sm tabular-nums text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+              className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 font-mono text-sm tabular-nums text-slate-900 focus:border-[#182B42] focus:outline-none"
             />
           </div>
         </div>
@@ -272,7 +272,7 @@ export function DocumentForm({
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="ระบุหัวข้อเรื่องเอกสารที่ได้รับการลงนามให้ชัดเจนเพื่อความสะดวกในการสืบค้น"
-            className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+            className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
           />
         </div>
 
@@ -283,7 +283,7 @@ export function DocumentForm({
             <select
               value={securityLevel}
               onChange={(e) => setSecurityLevel(e.target.value as SecurityLevel)}
-              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+              className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
             >
               <option value="ปกติ">ปกติ</option>
               <option value="ลับ">ลับ</option>
@@ -296,7 +296,7 @@ export function DocumentForm({
             <select
               value={urgencyLevel}
               onChange={(e) => setUrgencyLevel(e.target.value as UrgencyLevel)}
-              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+              className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
             >
               <option value="ปกติ">ปกติ</option>
               <option value="ด่วน">ด่วน</option>
@@ -309,7 +309,7 @@ export function DocumentForm({
             <select
               value={archivalStage}
               onChange={(e) => setArchivalStage(e.target.value as ArchivalStage)}
-              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+              className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
             >
               {ARCHIVAL_STAGE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -323,7 +323,7 @@ export function DocumentForm({
             <select
               value={retentionPolicy}
               onChange={(e) => setRetentionPolicy(e.target.value as RetentionPolicy)}
-              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+              className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
             >
               <option value="ห้ามทำลาย">ห้ามทำลาย (ตลอดไป)</option>
               <option value="10 ปี">ไม่น้อยกว่า 10 ปี</option>
@@ -343,7 +343,7 @@ export function DocumentForm({
             value={actionNote}
             onChange={(e) => setActionNote(e.target.value)}
             placeholder="เช่น เก็บต้นฉบับกระดาษไว้ที่ตู้เอกสาร 2 แฟ้มคำสั่ง หรือสรุปมติสำคัญ"
-            className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+            className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
           />
         </div>
 
@@ -371,7 +371,7 @@ export function DocumentForm({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="mt-1.5 flex w-full flex-col items-center justify-center rounded-md border border-dashed border-slate-300 bg-slate-50/70 px-4 py-6 text-center transition-colors hover:border-[#1E3A5F] hover:bg-slate-50"
+              className="mt-1.5 flex w-full flex-col items-center justify-center rounded border border-dashed border-[#D4CEC2] bg-[#FAF8F4] px-4 py-6 text-center transition-colors hover:border-[#182B42] hover:bg-[#FAF8F4]"
             >
               <FileUp className="h-5 w-5 text-slate-500" />
               <span className="mt-2 text-sm font-medium text-slate-700">
@@ -386,10 +386,10 @@ export function DocumentForm({
               {selectedFiles.map((item, idx) => (
                 <div
                   key={`${item.name}-${idx}`}
-                  className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm"
+                  className="flex items-center justify-between gap-3 rounded border border-[#E2DDD3] bg-[#FAF8F4] px-3.5 py-2.5 text-sm"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="shrink-0 font-mono text-xs font-medium tabular-nums text-[#1E3A5F]">
+                    <span className="shrink-0 font-mono text-xs font-medium tabular-nums text-[#182B42]">
                       หน้า {idx + 1}
                     </span>
                     <div className="min-w-0">
@@ -413,7 +413,7 @@ export function DocumentForm({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:border-[#1E3A5F] hover:text-[#1E3A5F]"
+                  className="inline-flex items-center gap-1.5 rounded border border-dashed border-[#D4CEC2] bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:border-[#182B42] hover:text-[#182B42]"
                 >
                   <FileUp className="h-3.5 w-3.5" />
                   เพิ่มหน้า / แนบไฟล์เพิ่ม
@@ -424,23 +424,23 @@ export function DocumentForm({
         </div>
 
         {errorMsg && (
-          <div className="rounded-md border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700">
+          <div className="rounded border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700">
             {errorMsg}
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-5">
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#E2DDD3] pt-5">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded border border-[#D4CEC2] bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-[#FAF8F4]"
           >
             ยกเลิก
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-md bg-[#1E3A5F] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#162C49] disabled:opacity-50"
+            className="rounded bg-[#182B42] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#101F31] disabled:opacity-50"
           >
             {submitting
               ? isLiveMode
@@ -456,10 +456,10 @@ export function DocumentForm({
       {/* Live Preview Sidebar */}
       <div className="space-y-5 lg:col-span-4">
         {/* Archive Label Preview Card */}
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className="rounded border border-[#E2DDD3] bg-white p-5">
           <h3 className="text-sm font-semibold text-slate-900">ตัวอย่างป้ายจัดเก็บอัตโนมัติ</h3>
           <div className="mt-4 space-y-4">
-            <div className="rounded-sm border border-slate-300 bg-slate-50/60 px-4 py-3 text-slate-800">
+            <div className="rounded-sm border border-[#D4CEC2] bg-[#FAF8F4] px-4 py-3 text-slate-800">
               <div className="text-center text-[11px] text-slate-500">
                 ป้ายจัดเก็บเอกสารภายใน (แบบที่ 20)
               </div>
@@ -489,7 +489,7 @@ export function DocumentForm({
         </div>
 
         {/* Google Drive Path Preview */}
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className="rounded border border-[#E2DDD3] bg-white p-5">
           <h3 className="text-sm font-semibold text-slate-900">
             พาธและชื่อไฟล์ปลายทางบน Google Drive
           </h3>
@@ -500,8 +500,8 @@ export function DocumentForm({
                   ? 'โฟลเดอร์ปลายทาง (สร้างโฟลเดอร์ย่อยอัตโนมัติ)'
                   : 'โฟลเดอร์ปลายทาง (บันทึกตรงลง FOLDER_ID เดิม)'}
               </div>
-              <div className="mt-1.5 flex items-start gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-slate-800">
-                <FolderOpen className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A5F]" />
+              <div className="mt-1.5 flex items-start gap-2 rounded border border-[#E2DDD3] bg-[#FAF8F4] p-3 font-mono text-slate-800">
+                <FolderOpen className="mt-0.5 h-4 w-4 shrink-0 text-[#182B42]" />
                 <span className="break-all">
                   {config.autoCreateFolders
                     ? previewFolderPath
@@ -511,7 +511,7 @@ export function DocumentForm({
             </div>
             <div>
               <div className="text-slate-500">ชื่อไฟล์มาตรฐานที่จะบันทึก</div>
-              <div className="mt-1.5 break-all rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-slate-900">
+              <div className="mt-1.5 break-all rounded border border-[#E2DDD3] bg-[#FAF8F4] p-3 font-mono text-slate-900">
                 {selectedFiles.length > 1
                   ? `${previewFileName} (+${selectedFiles.length - 1} หน้า)`
                   : previewFileName}

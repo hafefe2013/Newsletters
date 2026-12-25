@@ -80,6 +80,26 @@ export interface CreateDocumentInput {
   files?: UploadedFileItem[]; // รองรับหลายไฟล์/หลายหน้าต่อ 1 เอกสาร (เหมือนโค้ดเดิม)
 }
 
+export interface UpdateDocumentInput {
+  id: string;
+  registerType: RegisterType;
+  fiscalYearBE: number;
+  docNumber: string;
+  docDate: string;
+  subject: string;
+  department: string;
+  actionNote: string;
+  securityLevel: SecurityLevel;
+  urgencyLevel: UrgencyLevel;
+  archivalStage: ArchivalStage;
+  retentionPolicy: RetentionPolicy;
+  fileMode: 'append' | 'replace';
+  keepPageUrls: string[];
+  keepDriveFileIds: string[];
+  removedDriveFileIds: string[];
+  newFiles: UploadedFileItem[];
+}
+
 export interface GasConfig {
   webAppUrl: string;
   secretToken: string;

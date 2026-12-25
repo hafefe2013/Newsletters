@@ -553,23 +553,204 @@ function handleUpdate_(data) {
   const rowIndex = findRowById_(sheet, headerMap, data.id);
   if (rowIndex === -1) throw new Error('ไม่พบเอกสารรหัส ' + data.id);
 
-  if (data.subject !== undefined && headerMap['Title'] >= 0) {
-    sheet.getRange(rowIndex, headerMap['Title'] + 1).setValue(data.subject);
-  }
-  if (data.docNumber !== undefined && headerMap['Name'] >= 0) {
-    sheet.getRange(rowIndex, headerMap['Name'] + 1).setValue(data.docNumber);
-  }
-  if (data.actionNote !== undefined && headerMap['ActionNote'] >= 0) {
-    sheet.getRange(rowIndex, headerMap['ActionNote'] + 1).setValue(data.actionNote);
-  }
-  if (data.archivalStage !== undefined && headerMap['ArchivalStage'] >= 0) {
-    sheet.getRange(rowIndex, headerMap['ArchivalStage'] + 1).setValue(data.archivalStage);
-  }
-  if (data.status !== undefined && headerMap['Status'] >= 0) {
-    sheet.getRange(rowIndex, headerMap['Status'] + 1).setValue(data.status);
+  const lastCol = Math.max(sheet.getLastColumn(), LEGACY_HEADERS.length);
+  const rowValues = sheet.getRange(rowIndex, 1, 1, lastCol).getValues()[0];
+
+  const getExisting = function (header, fallbackIdx) {
+    const idx = headerMap[header] !== undefined ? headerMap[header] : fallbackIdx;
+    return idx >= 0 && idx < rowValues.length ? rowValues[idx] : '';
+  };
+  const setCell = function (header, fallbackIdx, value) {
+    const idx = headerMap[header] !== undefined ? headerMap[header] : fallbackIdx;
+    if (idx >= 0) {
+      sheet.getRange(rowIndex, idx + 1).setValue(value);
+    }
+  };
+
+  const docId = String(getExisting('ID', 0) || data.id);
+  const existingDocNumber = String(getExisting('Name', 1) || '');
+  const existingSubject = String(getExisting('Title', 2) || '');
+  const existingDate = getExisting('Date', 3);
+  const existingDateStr = existingDate instanceof Date
+    ? Utilities.formatDate(existingDate, Session.getScriptTimeZone() || 'Asia/Bangkok', 'yyyy-MM-dd')
+    : String(existingDate || '').slice(0, 10);
+
+  const registerType = String(data.registerType || getExisting('RegisterType', -1) || 'general');
+  const docNumber = data.docNumber !== undefined ? String(data.docNumber).trim() : existingDocNumber;
+  const subject = data.subject !== undefined ? String(data.subject).trim() : existingSubject;
+  const docDate = data.docDate !== undefined ? String(data.docDate).slice(0, 10) : existingDateStr;
+  const fiscalYearBE = Number(data.fiscalYearBE) || (
+    docDate && /^\\d{4}-/.test(docDate)
+      ? Number(docDate.slice(0, 4)) + 543
+      : CONFIG.DEFAULT_FISCAL_YEAR_BE
+  );
+  const department = String(data.department || 'ทั่วไป');
+  const securityLevel = String(data.securityLevel || getExisting('SecurityLevel', -1) || 'ปกติ');
+  const urgencyLevel = String(data.urgencyLevel || getExisting('UrgencyLevel', -1) || 'ปกติ');
+  const archivalStage = String(data.archivalStage || getExisting('ArchivalStage', -1) || 'เก็บเมื่อเสร็จสิ้นการปฏิบัติ');
+  const retentionPolicy = String(data.retentionPolicy || getExisting('RetentionPolicy', -1) || '10 ปี');
+  const actionNote = data.actionNote !== undefined ? String(data.actionNote) : String(getExisting('ActionNote', -1) || '');
+  const status = data.status !== undefined ? String(data.status) : String(getExisting('Status', -1) || 'archived');
+
+  // จัดการไฟล์เดิม + ไฟล์ใหม่ (รองรับทั้งเพิ่มหน้าในเรื่องเดิม / ลบบางหน้า / เปลี่ยนไฟล์ใหม่ทั้งหมด)
+  const existingUrls = parseMultiValue_(getExisting('ImageUrl', 4));
+  const existingIds = parseMultiValue_(getExisting('DriveFileId', 5));
+
+  const fileMode = data.fileMode === 'replace' ? 'replace' : 'append';
+  const keepUrlsInput = Array.isArray(data.keepPageUrls) ? data.keepPageUrls.map(String) : null;
+  const keepIdsInput = Array.isArray(data.keepDriveFileIds) ? data.keepDriveFileIds.map(String) : null;
+  const newFiles = Array.isArray(data.newFiles)
+    ? data.newFiles.filter(function (f) { return f && f.base64Data; })
+    : [];
+
+  let finalUrls = existingUrls.slice();
+  let finalIds = existingIds.slice();
+  const idsToTrash = [];
+
+  if (fileMode === 'replace' && newFiles.length > 0) {
+    existingIds.forEach(function (fid) { if (fid) idsToTrash.push(fid); });
+    finalUrls = [];
+    finalIds = [];
+  } else if (keepUrlsInput !== null || keepIdsInput !== null) {
+    const allowedUrls = keepUrlsInput !== null ? keepUrlsInput : existingUrls;
+    const allowedIds = keepIdsInput !== null ? keepIdsInput : existingIds;
+    finalUrls = allowedUrls.filter(function (u) { return u && u.indexOf('placehold.co') === -1; });
+    finalIds = allowedIds.filter(Boolean);
+    existingIds.forEach(function (fid) {
+      if (fid && finalIds.indexOf(fid) === -1) idsToTrash.push(fid);
+    });
   }
 
-  return { ok: true, action: 'update', message: 'อัปเดตเอกสารเรียบร้อย', data: { id: String(data.id) } };
+  if (Array.isArray(data.removedDriveFileIds)) {
+    data.removedDriveFileIds.forEach(function (fid) {
+      const cleaned = String(fid || '').trim();
+      if (cleaned && idsToTrash.indexOf(cleaned) === -1 && finalIds.indexOf(cleaned) === -1) {
+        idsToTrash.push(cleaned);
+      }
+    });
+  }
+
+  // ลบไฟล์เดิมที่ผู้ใช้เอาออก
+  if (idsToTrash.length > 0) {
+    trashFiles_(idsToTrash);
+  }
+
+  // อัปโหลดไฟล์ใหม่เข้าโฟลเดอร์ปลายทาง
+  const pathInfo = ensureTargetFolder_(fiscalYearBE, registerType, department);
+  const startPageOffset = finalUrls.length;
+  let primaryMime = '';
+  let primaryFileName = docNumber || existingDocNumber || ('document-' + docId);
+  let addedBytes = 0;
+
+  for (let idx = 0; idx < newFiles.length; idx++) {
+    const f = newFiles[idx];
+    const rawBase64 = String(f.base64Data).replace(/^data:[^;]+;base64,/, '');
+    const decoded = Utilities.base64Decode(rawBase64);
+    if (decoded.length > CONFIG.MAX_FILE_BYTES) {
+      throw new Error('ไฟล์ ' + (f.name || '') + ' มีขนาดใหญ่เกิน 15 MB');
+    }
+
+    const mimeType = String(f.mimeType || 'application/pdf');
+    const pageNumber = startPageOffset + idx + 1;
+    const totalAfter = startPageOffset + newFiles.length;
+    const pageSuffix = totalAfter > 1 ? ' - หน้า ' + pageNumber : '';
+    const baseName = buildStandardFileName_({
+      fiscalYearBE: fiscalYearBE,
+      registerType: registerType,
+      seqNo: padNumber_(Number(docId) || 1, 3),
+      docNumber: docNumber || docId,
+      docDate: docDate,
+      department: department,
+      subject: subject,
+      originalName: f.name || (mimeType === 'application/pdf' ? 'document.pdf' : 'page.jpg')
+    });
+    const dotIndex = baseName.lastIndexOf('.');
+    const finalName = dotIndex !== -1
+      ? baseName.slice(0, dotIndex) + pageSuffix + baseName.slice(dotIndex)
+      : baseName + pageSuffix;
+
+    const blob = Utilities.newBlob(decoded, mimeType, finalName);
+    const createdFile = pathInfo.folder.createFile(blob);
+    applySharingPermission_(createdFile);
+
+    const newFileId = createdFile.getId();
+    finalIds.push(newFileId);
+    finalUrls.push(buildFileUrl_(newFileId, mimeType));
+    addedBytes += decoded.length;
+    if (idx === 0) {
+      primaryMime = mimeType;
+      primaryFileName = finalName;
+    }
+  }
+
+  const finalImageUrl = finalUrls.length > 0 ? joinMultiValue_(finalUrls) : PLACEHOLDER_IMAGE_URL;
+  const finalDriveFileId = joinMultiValue_(finalIds);
+
+  // บันทึกกลับลงคอลัมน์ A-F (เข้ากันได้กับโค้ดเดิม 100%) และคอลัมน์เสริมหากมี
+  setCell('Name', 1, docNumber);
+  setCell('Title', 2, subject);
+  setCell('Date', 3, docDate);
+  setCell('ImageUrl', 4, finalImageUrl);
+  setCell('DriveFileId', 5, finalDriveFileId);
+
+  if (headerMap['RegisterType'] !== undefined) setCell('RegisterType', -1, registerType);
+  if (headerMap['SecurityLevel'] !== undefined) setCell('SecurityLevel', -1, securityLevel);
+  if (headerMap['UrgencyLevel'] !== undefined) setCell('UrgencyLevel', -1, urgencyLevel);
+  if (headerMap['ArchivalStage'] !== undefined) setCell('ArchivalStage', -1, archivalStage);
+  if (headerMap['RetentionPolicy'] !== undefined) setCell('RetentionPolicy', -1, retentionPolicy);
+  if (headerMap['ActionNote'] !== undefined) setCell('ActionNote', -1, actionNote);
+  if (headerMap['FolderPath'] !== undefined) setCell('FolderPath', -1, pathInfo.path);
+  if (headerMap['Status'] !== undefined) setCell('Status', -1, status);
+
+  let retentionUntilBE = null;
+  if (retentionPolicy === '10 ปี') retentionUntilBE = fiscalYearBE + 10;
+  else if (retentionPolicy === '5 ปี') retentionUntilBE = fiscalYearBE + 5;
+  else if (retentionPolicy === '1 ปี') retentionUntilBE = fiscalYearBE + 1;
+
+  const firstUrl = finalUrls[0] || '';
+  const inferredMime = primaryMime || (firstUrl.indexOf('drive.google.com/file') !== -1 ? 'application/pdf' : 'image/jpeg');
+  const now = new Date();
+
+  const updatedDoc = {
+    id: docId,
+    registerType: registerType,
+    fiscalYearBE: fiscalYearBE,
+    registerNo: docId + '/' + fiscalYearBE,
+    docNumber: docNumber,
+    docDate: docDate,
+    archivedAt: docDate,
+    signerName: '',
+    signerPosition: '',
+    subject: subject,
+    department: department,
+    handlerName: '',
+    actionNote: actionNote,
+    securityLevel: securityLevel,
+    urgencyLevel: urgencyLevel,
+    archivalStage: archivalStage,
+    retentionPolicy: retentionPolicy,
+    retentionUntilBE: retentionUntilBE,
+    fileName: primaryFileName,
+    fileSizeBytes: addedBytes || undefined,
+    mimeType: inferredMime,
+    driveFolderPath: String(getExisting('FolderPath', -1) || pathInfo.path),
+    driveFileId: finalIds[0] || '',
+    driveFileUrl: firstUrl,
+    driveFileIds: finalIds,
+    pageUrls: finalUrls,
+    pageCount: finalUrls.length,
+    storageSource: 'apps_script',
+    status: status,
+    updatedAt: now.toISOString()
+  };
+
+  return {
+    ok: true,
+    action: 'update',
+    message: 'แก้ไขข้อมูลเอกสารเรียบร้อย (' + finalUrls.length + ' ไฟล์)',
+    data: updatedDoc,
+    timestamp: now.toISOString()
+  };
 }
 
 function handleDelete_(data) {

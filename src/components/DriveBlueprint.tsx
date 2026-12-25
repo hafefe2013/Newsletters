@@ -123,7 +123,7 @@ export function DriveBlueprint({
       {/* Configuration Column */}
       <div className="space-y-6 lg:col-span-7">
         {/* Root Folder & Year */}
-        <div className="rounded-lg border border-slate-200 bg-white p-6">
+        <div className="rounded border border-[#E2DDD3] bg-white p-6">
           <h2 className="text-lg font-semibold text-slate-900">โครงสร้างโฟลเดอร์ Google Drive</h2>
           <p className="mt-1 text-sm text-slate-500">
             การปรับค่าในหน้านี้จะอัปเดตโค้ด <span className="font-mono">Code.gs</span> และตัวอย่างพาธปลายทางโดยอัตโนมัติ
@@ -139,7 +139,7 @@ export function DriveBlueprint({
                 value={config.rootFolderName}
                 onChange={(e) => onUpdateConfig({ ...config, rootFolderName: e.target.value })}
                 placeholder="SIGNED_DOC_ARCHIVE"
-                className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
               />
             </div>
             <div>
@@ -154,7 +154,7 @@ export function DriveBlueprint({
                 onChange={(e) =>
                   onUpdateConfig({ ...config, fiscalYearBE: Number(e.target.value) || 2569 })
                 }
-                className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-sm tabular-nums text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 font-mono text-sm tabular-nums text-slate-900 focus:border-[#182B42] focus:outline-none"
               />
             </div>
           </div>
@@ -169,10 +169,10 @@ export function DriveBlueprint({
                 return (
                   <label
                     key={opt.value}
-                    className={`flex cursor-pointer items-start gap-3 rounded-md border p-3.5 transition-colors ${
+                    className={`flex cursor-pointer items-start gap-3 rounded border p-3.5 transition-colors ${
                       selected
-                        ? 'border-[#1E3A5F] bg-slate-50'
-                        : 'border-slate-200 bg-white hover:bg-slate-50/70'
+                        ? 'border-[#182B42] bg-[#FAF8F4]'
+                        : 'border-[#E2DDD3] bg-white hover:bg-[#FAF8F4]'
                     }`}
                   >
                     <input
@@ -180,7 +180,7 @@ export function DriveBlueprint({
                       name="folderGrouping"
                       checked={selected}
                       onChange={() => onUpdateConfig({ ...config, folderGrouping: opt.value })}
-                      className="mt-1 h-4 w-4 text-[#1E3A5F]"
+                      className="mt-1 h-4 w-4 text-[#182B42]"
                     />
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-slate-900">{opt.label}</div>
@@ -199,7 +199,7 @@ export function DriveBlueprint({
         </div>
 
         {/* Naming Pattern */}
-        <div className="rounded-lg border border-slate-200 bg-white p-6">
+        <div className="rounded border border-[#E2DDD3] bg-white p-6">
           <h3 className="text-base font-semibold text-slate-900">มาตรฐานการตั้งชื่อไฟล์</h3>
           <p className="mt-1 text-sm text-slate-500">
             สคริปต์จะตัดอักขระพิเศษที่อาจทำให้เปิดไฟล์ยาก และเปลี่ยนชื่อไฟล์อัตโนมัติก่อนบันทึกลง Google Drive
@@ -210,10 +210,10 @@ export function DriveBlueprint({
               return (
                 <label
                   key={opt.value}
-                  className={`flex cursor-pointer items-start gap-3 rounded-md border p-3.5 transition-colors ${
+                  className={`flex cursor-pointer items-start gap-3 rounded border p-3.5 transition-colors ${
                     selected
-                      ? 'border-[#1E3A5F] bg-slate-50'
-                      : 'border-slate-200 bg-white hover:bg-slate-50/70'
+                      ? 'border-[#182B42] bg-[#FAF8F4]'
+                      : 'border-[#E2DDD3] bg-white hover:bg-[#FAF8F4]'
                   }`}
                 >
                   <input
@@ -221,7 +221,7 @@ export function DriveBlueprint({
                     name="namingPattern"
                     checked={selected}
                     onChange={() => onUpdateConfig({ ...config, namingPattern: opt.value })}
-                    className="mt-1 h-4 w-4 text-[#1E3A5F]"
+                    className="mt-1 h-4 w-4 text-[#182B42]"
                   />
                   <div>
                     <div className="text-sm font-medium text-slate-900">{opt.label}</div>
@@ -231,7 +231,7 @@ export function DriveBlueprint({
               );
             })}
           </div>
-          <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xs">
+          <div className="mt-4 rounded border border-[#E2DDD3] bg-[#FAF8F4] px-4 py-3 text-xs">
             <div className="text-slate-500">ตัวอย่างชื่อไฟล์ผลลัพธ์</div>
             <div className="mt-1 break-all font-mono font-medium text-slate-900">
               {sampleFileName}
@@ -240,7 +240,7 @@ export function DriveBlueprint({
         </div>
 
         {/* Departments */}
-        <div className="rounded-lg border border-slate-200 bg-white p-6">
+        <div className="rounded border border-[#E2DDD3] bg-white p-6">
           <h3 className="text-base font-semibold text-slate-900">รายชื่อกลุ่มงาน / แฟ้มหน่วยงานย่อย</h3>
           <p className="mt-1 text-sm text-slate-500">
             ใช้สำหรับสร้างโฟลเดอร์ย่อยและแสดงตัวเลือกผู้ปฏิบัติในฟอร์มลงทะเบียน
@@ -258,19 +258,19 @@ export function DriveBlueprint({
                 }
               }}
               placeholder="เพิ่มกลุ่มงานใหม่ เช่น กองช่าง หรือ งานประชาสัมพันธ์"
-              className="flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+              className="flex-1 rounded border border-[#D4CEC2] bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
             />
             <button
               type="button"
               onClick={handleAddDept}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-[#1E3A5F] px-4 py-2 text-xs font-medium text-white hover:bg-[#162C49]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded bg-[#182B42] px-4 py-2 text-xs font-medium text-white hover:bg-[#101F31]"
             >
               <Plus className="h-4 w-4" />
               เพิ่ม
             </button>
           </div>
 
-          <ul className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
+          <ul className="mt-4 divide-y divide-[#ECE8DF] border-t border-[#E2DDD3]">
             {config.departments.map((dept) => (
               <li key={dept} className="flex items-center justify-between py-2.5 text-sm">
                 <span className="text-slate-800">{dept}</span>
@@ -278,7 +278,7 @@ export function DriveBlueprint({
                   type="button"
                   disabled={config.departments.length <= 1}
                   onClick={() => handleRemoveDept(dept)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-100 hover:text-red-700 disabled:opacity-30"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 transition-colors hover:bg-[#F0EDE6] hover:text-red-700 disabled:opacity-30"
                   aria-label={`ลบ ${dept}`}
                 >
                   <Trash2 className="h-4 w-4" />
@@ -291,7 +291,7 @@ export function DriveBlueprint({
 
       {/* Live Folder Tree Preview */}
       <div className="space-y-4 lg:col-span-5">
-        <div className="rounded-lg border border-slate-200 bg-white p-6">
+        <div className="rounded border border-[#E2DDD3] bg-white p-6">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-sm font-semibold text-slate-900">แผนผังโฟลเดอร์ Google Drive</h3>
             <span className="font-mono text-xs tabular-nums text-slate-500">
@@ -299,20 +299,20 @@ export function DriveBlueprint({
             </span>
           </div>
 
-          <div className="mt-4 rounded-md border border-slate-200 bg-slate-50/70 p-4 font-mono text-xs leading-relaxed text-slate-800">
-            <div className="flex items-center gap-2 font-semibold text-[#1E3A5F]">
+          <div className="mt-4 rounded border border-[#E2DDD3] bg-[#FAF8F4] p-4 font-mono text-xs leading-relaxed text-slate-800">
+            <div className="flex items-center gap-2 font-semibold text-[#182B42]">
               <Folder className="h-4 w-4 shrink-0" />
               <span>{config.rootFolderName || 'SIGNED_DOC_ARCHIVE'}/</span>
             </div>
 
-            <div className="ml-5 mt-1.5 border-l border-slate-300 pl-3">
+            <div className="ml-5 mt-1.5 border-l border-[#D4CEC2] pl-3">
               <div className="flex items-center gap-2 font-medium text-slate-900">
                 <Folder className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                 <span>{config.fiscalYearBE}/</span>
               </div>
 
               {config.folderGrouping === 'year_dept_type' ? (
-                <div className="ml-4 mt-1.5 space-y-2 border-l border-slate-300 pl-3">
+                <div className="ml-4 mt-1.5 space-y-2 border-l border-[#D4CEC2] pl-3">
                   {config.departments.slice(0, 4).map((dept) => (
                     <div key={dept}>
                       <div className="flex items-center gap-2 text-slate-800">
@@ -334,7 +334,7 @@ export function DriveBlueprint({
                   )}
                 </div>
               ) : (
-                <div className="ml-4 mt-1.5 space-y-2 border-l border-slate-300 pl-3">
+                <div className="ml-4 mt-1.5 space-y-2 border-l border-[#D4CEC2] pl-3">
                   {registerKeys.map((k, idx) => (
                     <div key={k}>
                       <div className="flex items-center gap-2 text-slate-800">
@@ -367,7 +367,7 @@ export function DriveBlueprint({
                 type="button"
                 disabled={syncing}
                 onClick={handleSync}
-                className="flex w-full items-center justify-center gap-2 rounded-md bg-[#1E3A5F] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#162C49] disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded bg-[#182B42] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#101F31] disabled:opacity-50"
               >
                 {syncing ? (
                   <RefreshCw className="h-4 w-4 animate-spin" />
@@ -382,7 +382,7 @@ export function DriveBlueprint({
               <button
                 type="button"
                 onClick={onGoScript}
-                className="flex w-full items-center justify-center gap-2 rounded-md bg-[#1E3A5F] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#162C49]"
+                className="flex w-full items-center justify-center gap-2 rounded bg-[#182B42] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#101F31]"
               >
                 นำไปสร้างโค้ด Apps Script
               </button>

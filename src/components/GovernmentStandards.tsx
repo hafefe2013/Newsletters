@@ -18,7 +18,7 @@ export function GovernmentStandards({ onGoScript, onGoCreate }: GovernmentStanda
   return (
     <div className="space-y-8">
       {/* Intro */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2DDD3] pb-6">
         <div className="max-w-3xl">
           <h2 className="text-xl font-semibold text-slate-900">
             ตัวอย่างระบบจัดเก็บเอกสารที่ลงนามภายในหน่วยงาน
@@ -33,14 +33,14 @@ export function GovernmentStandards({ onGoScript, onGoCreate }: GovernmentStanda
           <button
             type="button"
             onClick={onGoCreate}
-            className="whitespace-nowrap rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="whitespace-nowrap rounded border border-[#D4CEC2] bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-[#FAF8F4]"
           >
             ทดลองจัดเก็บเอกสาร
           </button>
           <button
             type="button"
             onClick={onGoScript}
-            className="whitespace-nowrap rounded-md bg-[#1E3A5F] px-4 py-2 text-xs font-medium text-white hover:bg-[#162C49]"
+            className="whitespace-nowrap rounded bg-[#182B42] px-4 py-2 text-xs font-medium text-white hover:bg-[#101F31]"
           >
             เปิดโค้ด Apps Script
           </button>
@@ -52,10 +52,10 @@ export function GovernmentStandards({ onGoScript, onGoCreate }: GovernmentStanda
         <h3 className="text-base font-semibold text-slate-900">
           1. เปรียบเทียบรูปแบบระบบจัดเก็บเอกสารราชการที่ใช้จริง
         </h3>
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded border border-[#E2DDD3] bg-white">
           <table className="w-full min-w-[760px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+              <tr className="border-b border-[#E2DDD3] bg-[#FAF8F4] text-xs font-medium text-slate-500">
                 <th className="px-5 py-3">รูปแบบระบบ</th>
                 <th className="px-4 py-3">กลุ่มหน่วยงานที่เหมาะสม</th>
                 <th className="px-4 py-3">การจัดเก็บข้อมูลและไฟล์</th>
@@ -63,7 +63,7 @@ export function GovernmentStandards({ onGoScript, onGoCreate }: GovernmentStanda
                 <th className="px-5 py-3">ข้อจำกัดที่ควรคำนึง</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-[#ECE8DF]">
               {REFERENCE_SYSTEM_EXAMPLES.map((item) => (
                 <tr key={item.name} className="align-top">
                   <td className="px-5 py-4 font-medium text-slate-900">{item.name}</td>
@@ -93,7 +93,7 @@ export function GovernmentStandards({ onGoScript, onGoCreate }: GovernmentStanda
         </h3>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {ARCHIVAL_STAGE_OPTIONS.map((stage, idx) => (
-            <div key={stage.value} className="rounded-lg border border-slate-200 bg-white p-5">
+            <div key={stage.value} className="rounded border border-[#E2DDD3] bg-white p-5">
               <div className="text-xs font-medium text-slate-500">ระยะที่ {idx + 1}</div>
               <div className="mt-1.5 text-base font-semibold text-slate-900">{stage.value}</div>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">{stage.detail}</p>
@@ -108,16 +108,16 @@ export function GovernmentStandards({ onGoScript, onGoCreate }: GovernmentStanda
           <h3 className="text-base font-semibold text-slate-900">
             3. เกณฑ์อายุการเก็บหนังสือ (ข้อ 57) และตราประทับ
           </h3>
-          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <div className="overflow-hidden rounded border border-[#E2DDD3] bg-white">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                <tr className="border-b border-[#E2DDD3] bg-[#FAF8F4] text-xs font-medium text-slate-500">
                   <th className="whitespace-nowrap px-4 py-3">อายุการเก็บ</th>
                   <th className="whitespace-nowrap px-4 py-3">ตราประทับ</th>
                   <th className="px-4 py-3">เกณฑ์การพิจารณา</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-[#ECE8DF]">
                 {retentionKeys.map((key) => {
                   const meta = RETENTION_META[key];
                   return (
@@ -145,16 +145,16 @@ export function GovernmentStandards({ onGoScript, onGoCreate }: GovernmentStanda
           <h3 className="text-base font-semibold text-slate-900">
             4. แบบฟอร์มท้ายระเบียบที่แปลงเป็นโครงสร้างข้อมูล
           </h3>
-          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <div className="overflow-hidden rounded border border-[#E2DDD3] bg-white">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                <tr className="border-b border-[#E2DDD3] bg-[#FAF8F4] text-xs font-medium text-slate-500">
                   <th className="whitespace-nowrap px-4 py-3">แบบ</th>
                   <th className="whitespace-nowrap px-4 py-3">ชื่อแบบฟอร์ม</th>
                   <th className="px-4 py-3">การนำไปใช้ในระบบดิจิทัล</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-[#ECE8DF]">
                 {OFFICIAL_FORMS_REFERENCE.map((form) => (
                   <tr key={form.code} className="align-top">
                     <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-medium text-slate-900">
@@ -181,7 +181,7 @@ export function GovernmentStandards({ onGoScript, onGoCreate }: GovernmentStanda
         </h3>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {GAS_BEST_PRACTICES.map((bp, idx) => (
-            <div key={bp.title} className="rounded-lg border border-slate-200 bg-white p-5">
+            <div key={bp.title} className="rounded border border-[#E2DDD3] bg-white p-5">
               <div className="text-sm font-semibold text-slate-900">
                 {idx + 1}. {bp.title}
               </div>
@@ -189,7 +189,7 @@ export function GovernmentStandards({ onGoScript, onGoCreate }: GovernmentStanda
                 <span className="font-medium text-slate-800">ปัญหาที่พบบ่อย:</span> {bp.problem}
               </div>
               <div className="mt-2 text-xs leading-relaxed text-slate-700">
-                <span className="font-medium text-[#1E3A5F]">วิธีแก้ในโค้ดชุดนี้:</span> {bp.solution}
+                <span className="font-medium text-[#182B42]">วิธีแก้ในโค้ดชุดนี้:</span> {bp.solution}
               </div>
             </div>
           ))}

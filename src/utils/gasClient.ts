@@ -5,6 +5,7 @@ import {
   GasConfig,
   RegisterType,
   SarabanDocument,
+  UpdateDocumentInput,
 } from '../types/document';
 
 const STORAGE_DOCS_KEY = 'saraban_signed_docs_v2';
@@ -428,6 +429,63 @@ export async function createDocumentInGas(
     throw new Error(result.error || 'ไม่สามารถบันทึกข้อมูลและอัปโหลดไฟล์ลง Google Drive ได้');
   }
   return normalizeRemoteDocument(result.data, config.fiscalYearBE);
+}
+
+export async function updateDocumentInGas(
+  config: GasConfig,
+  input: UpdateDocumentInput,
+  existingDoc?: SarabanDocument
+): Promise<{ doc: SarabanDocument; scriptOutdated?: boolean }> {
+  const hasFileChanges =
+    input.newFiles.length > 0 ||
+    input.fileMode === 'replace' ||
+    input.removedDriveFileIds.length > 0;
+
+  const result = await callGasPost<Record<string, unknown>>(config, 'update', input, 60000);
+  if (!result.ok || !result.data) {
+    throw new Error(result.error || 'ไม่สามารถแก้ไขข้อมูลและอัปเดตไฟล์ใน Google Drive ได้');
+  }
+
+  const raw = result.data;
+  const hasFullDoc =
+    typeof raw.subject === 'string' ||
+    typeof raw.Title === 'string' ||
+    raw.pageUrls !== undefined ||
+    raw.ImageUrl !== undefined;
+
+  if (!hasFullDoc) {
+    // Code.gs เดิมที่ยังไม่ได้อัปเดตคืนมาแค่ { id } — ห้ามทับข้อมูลเดิมด้วยค่าว่าง!
+    if (hasFileChanges) {
+      throw new Error(
+        'สคริปต์ Code.gs บน Google Apps Script ยังเป็นเวอร์ชันเดิม จึงยังไม่รองรับการเพิ่ม/เปลี่ยน/ลบไฟล์ กรุณาคัดลอก Code.gs ล่าสุดจากเมนู "โค้ด Apps Script" ไปวางทับและ Deploy เวอร์ชันใหม่ก่อนครับ'
+      );
+    }
+    const base = existingDoc;
+    if (!base) {
+      throw new Error('กรุณากด "ดึงข้อมูลล่าสุด" เพื่อรีเฟรชรายการจาก Google Sheets');
+    }
+    return {
+      scriptOutdated: true,
+      doc: {
+        ...base,
+        registerType: input.registerType,
+        fiscalYearBE: input.fiscalYearBE,
+        docNumber: input.docNumber,
+        docDate: input.docDate || base.docDate,
+        subject: input.subject,
+        actionNote: input.actionNote,
+        securityLevel: input.securityLevel,
+        urgencyLevel: input.urgencyLevel,
+        archivalStage: input.archivalStage,
+        retentionPolicy: input.retentionPolicy,
+        updatedAt: new Date().toISOString(),
+      },
+    };
+  }
+
+  return {
+    doc: normalizeRemoteDocument(raw, config.fiscalYearBE),
+  };
 }
 
 export async function deleteDocumentInGas(config: GasConfig, id: string): Promise<void> {

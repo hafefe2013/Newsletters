@@ -71,7 +71,7 @@ export function ConnectionSettings({
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
       <div className="space-y-6 lg:col-span-8">
         {/* Apps Script Endpoint */}
-        <div className="rounded-lg border border-slate-200 bg-white p-6">
+        <div className="rounded border border-[#E2DDD3] bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-slate-900">
@@ -84,7 +84,7 @@ export function ConnectionSettings({
             <button
               type="button"
               onClick={onGoScript}
-              className="whitespace-nowrap text-xs font-medium text-[#1E3A5F] hover:underline"
+              className="whitespace-nowrap text-xs font-medium text-[#182B42] hover:underline"
             >
               ดูโค้ด Code.gs
             </button>
@@ -100,9 +100,9 @@ export function ConnectionSettings({
                 value={config.webAppUrl}
                 onChange={(e) => onUpdateConfig({ ...config, webAppUrl: e.target.value })}
                 placeholder="https://script.google.com/macros/s/AKfycb.../exec"
-                className={`mt-1.5 w-full rounded-md border bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:outline-none ${
+                className={`mt-1.5 w-full rounded border bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:outline-none ${
                   urlLooksValid
-                    ? 'border-slate-300 focus:border-[#1E3A5F]'
+                    ? 'border-[#D4CEC2] focus:border-[#182B42]'
                     : 'border-red-400 focus:border-red-600'
                 }`}
               />
@@ -122,7 +122,7 @@ export function ConnectionSettings({
                 value={config.secretToken}
                 onChange={(e) => onUpdateConfig({ ...config, secretToken: e.target.value })}
                 placeholder="ตั้งใน Code.gs เพื่อบังคับล็อกอินก่อนเพิ่ม/แก้ไข/ลบ"
-                className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
               />
               <p className="mt-1 text-xs text-slate-500">
                 ระบบจะไม่บันทึกรหัสผ่านนี้ลงเครื่องถาวร และเมื่อผู้อื่นเปิดลิงก์จะต้องกรอกรหัสนี้หากต้องการเพิ่ม/แก้ไข/ลบเอกสาร
@@ -134,7 +134,7 @@ export function ConnectionSettings({
                 type="button"
                 disabled={testing || !config.webAppUrl.trim()}
                 onClick={handleTest}
-                className="inline-flex items-center gap-2 rounded-md bg-[#1E3A5F] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#162C49] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded bg-[#182B42] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#101F31] disabled:opacity-50"
               >
                 {testing && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
                 ทดสอบการเชื่อมต่อ
@@ -145,7 +145,7 @@ export function ConnectionSettings({
                   type="button"
                   disabled={syncing}
                   onClick={handlePullData}
-                  className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded border border-[#D4CEC2] bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-[#FAF8F4] disabled:opacity-50"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
                   ดึงทะเบียนจาก Google Sheets
@@ -168,7 +168,7 @@ export function ConnectionSettings({
 
             {testResult && (
               <div
-                className={`rounded-md border px-4 py-3 text-xs ${
+                className={`rounded border px-4 py-3 text-xs ${
                   testResult.ok
                     ? 'border-green-200 bg-green-50 text-green-800'
                     : 'border-red-200 bg-red-50 text-red-800'
@@ -201,7 +201,7 @@ export function ConnectionSettings({
         </div>
 
         {/* Organization & Backend Config */}
-        <div className="rounded-lg border border-slate-200 bg-white p-6">
+        <div className="rounded border border-[#E2DDD3] bg-white p-6">
           <h3 className="text-base font-semibold text-slate-900">
             ข้อมูลหน่วยงานและพารามิเตอร์สำหรับโค้ด Code.gs
           </h3>
@@ -216,7 +216,7 @@ export function ConnectionSettings({
                 type="text"
                 value={config.organizationName}
                 onChange={(e) => onUpdateConfig({ ...config, organizationName: e.target.value })}
-                className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
               />
             </div>
             <div>
@@ -228,7 +228,7 @@ export function ConnectionSettings({
                 value={config.departmentCode}
                 onChange={(e) => onUpdateConfig({ ...config, departmentCode: e.target.value })}
                 placeholder="เช่น มท 0810.2 หรือ ศธ 04002"
-                className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
               />
             </div>
             <div>
@@ -240,7 +240,7 @@ export function ConnectionSettings({
                 value={config.rootFolderId}
                 onChange={(e) => onUpdateConfig({ ...config, rootFolderId: e.target.value })}
                 placeholder="1AbCdEfGhIjKlMn..."
-                className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
               />
             </div>
             <div>
@@ -252,7 +252,7 @@ export function ConnectionSettings({
                 value={config.spreadsheetId}
                 onChange={(e) => onUpdateConfig({ ...config, spreadsheetId: e.target.value })}
                 placeholder="1XyZ..."
-                className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
               />
             </div>
             <div>
@@ -261,7 +261,7 @@ export function ConnectionSettings({
                 type="text"
                 value={config.sheetName}
                 onChange={(e) => onUpdateConfig({ ...config, sheetName: e.target.value })}
-                className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
               />
             </div>
             <div>
@@ -276,7 +276,7 @@ export function ConnectionSettings({
                     sharingPermission: e.target.value as GasConfig['sharingPermission'],
                   })
                 }
-                className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A5F] focus:outline-none"
+                className="mt-1.5 w-full rounded border border-[#D4CEC2] bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#182B42] focus:outline-none"
               >
                 <option value="private">ส่วนตัวเฉพาะเจ้าของบัญชี (ปลอดภัยสูงสุด)</option>
                 <option value="domain_view">ทุกคนในโดเมนองค์กรดูได้</option>
@@ -285,13 +285,13 @@ export function ConnectionSettings({
             </div>
           </div>
 
-          <div className="mt-5 space-y-2.5 border-t border-slate-200 pt-5 text-sm text-slate-700">
+          <div className="mt-5 space-y-2.5 border-t border-[#E2DDD3] pt-5 text-sm text-slate-700">
             <label className="flex cursor-pointer items-center gap-2.5">
               <input
                 type="checkbox"
                 checked={config.useScriptLock}
                 onChange={(e) => onUpdateConfig({ ...config, useScriptLock: e.target.checked })}
-                className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F]"
+                className="h-4 w-4 rounded border-[#D4CEC2] text-[#182B42]"
               />
               เปิดใช้ LockService ป้องกันเลขจัดเก็บซ้ำเมื่อบันทึกพร้อมกันหลายคน
             </label>
@@ -302,7 +302,7 @@ export function ConnectionSettings({
                 onChange={(e) =>
                   onUpdateConfig({ ...config, autoCreateFolders: e.target.checked })
                 }
-                className="h-4 w-4 rounded border-slate-300 text-[#1E3A5F]"
+                className="h-4 w-4 rounded border-[#D4CEC2] text-[#182B42]"
               />
               สร้างโฟลเดอร์ย่อยตามปี พ.ศ./ประเภทอัตโนมัติ (หากไม่เลือก ระบบจะอัปโหลดไฟล์ตรงลงใน FOLDER_ID เหมือนโค้ดเดิม)
             </label>
@@ -312,7 +312,7 @@ export function ConnectionSettings({
 
       {/* Right Info Column */}
       <div className="space-y-5 lg:col-span-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className="rounded border border-[#E2DDD3] bg-white p-5">
           <h3 className="text-sm font-semibold text-slate-900">สถานะโหมดการทำงานปัจจุบัน</h3>
           <div className="mt-3 text-sm font-medium text-slate-900">
             {isLiveMode ? 'เชื่อมต่อ Google Apps Script จริง' : 'โหมดข้อมูลต้นแบบในเครื่อง'}
@@ -325,20 +325,20 @@ export function ConnectionSettings({
         </div>
 
         {viewerShareUrl && (
-          <div className="rounded-lg border border-slate-200 bg-white p-5">
+          <div className="rounded border border-[#E2DDD3] bg-white p-5">
             <h3 className="text-sm font-semibold text-slate-900">
               ลิงก์สำหรับส่งให้ผู้อื่น (อ่านอย่างเดียว)
             </h3>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
               ผู้รับลิงก์จะเปิดดูและพิมพ์เอกสารได้ทันทีโดยไม่ต้องล็อกอิน แต่ไม่สามารถเพิ่ม แก้ไข หรือลบเอกสารได้ (ลิงก์นี้ไม่รวมรหัสผ่านเจ้าหน้าที่)
             </p>
-            <div className="mt-3 break-all rounded-md border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px] text-slate-700">
+            <div className="mt-3 break-all rounded border border-[#E2DDD3] bg-[#FAF8F4] p-2.5 font-mono text-[11px] text-slate-700">
               {viewerShareUrl}
             </div>
             <button
               type="button"
               onClick={handleCopyShareUrl}
-              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#1E3A5F] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#162C49]"
+              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded bg-[#182B42] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#101F31]"
             >
               {copiedShareUrl ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copiedShareUrl ? 'คัดลอกลิงก์ผู้ชมแล้ว' : 'คัดลอกลิงก์สำหรับผู้ชม'}
@@ -346,7 +346,7 @@ export function ConnectionSettings({
           </div>
         )}
 
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className="rounded border border-[#E2DDD3] bg-white p-5">
           <h3 className="text-sm font-semibold text-slate-900">รีเซ็ตข้อมูลตัวอย่าง</h3>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
             คืนค่ารายการเอกสารลงนามตัวอย่างในเครื่องกลับเป็นชุดเริ่มต้น 5 รายการ (ไม่มีผลกับไฟล์บน Google Drive จริง)
@@ -355,7 +355,7 @@ export function ConnectionSettings({
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="mt-4 inline-flex items-center gap-1.5 rounded border border-[#D4CEC2] bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-[#FAF8F4]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               คืนค่าข้อมูลตัวอย่าง
@@ -368,14 +368,14 @@ export function ConnectionSettings({
                   onResetSampleData();
                   setConfirmReset(false);
                 }}
-                className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+                className="rounded bg-[#182B42] px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
               >
                 ยืนยันคืนค่า
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded border border-[#D4CEC2] bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-[#FAF8F4]"
               >
                 ยกเลิก
               </button>

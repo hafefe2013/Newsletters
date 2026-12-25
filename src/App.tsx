@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { AppsScriptStudio } from './components/AppsScriptStudio';
 import { ConnectionSettings } from './components/ConnectionSettings';
+import { DocumentEditModal } from './components/DocumentEditModal';
 import { DocumentForm } from './components/DocumentForm';
 import { DocumentPreviewModal } from './components/DocumentPreviewModal';
 import { DocumentRegister } from './components/DocumentRegister';
@@ -38,6 +39,7 @@ import {
   CreateDocumentInput,
   GasConfig,
   SarabanDocument,
+  UpdateDocumentInput,
 } from './types/document';
 import {
   buildViewerShareUrl,
@@ -52,9 +54,10 @@ import {
   saveDocuments,
   saveOfficerSessionToken,
   syncFoldersInGas,
+  updateDocumentInGas,
   verifyOfficerAuth,
 } from './utils/gasClient';
-import { saveLocalDocumentFiles } from './utils/fileCache';
+import { getLocalDocumentFiles, saveLocalDocumentFiles } from './utils/fileCache';
 import { buildDriveFolderPath, buildStandardFileName } from './utils/gasTemplate';
 
 const NAV_ITEMS: { id: ActiveTab; label: string; icon: typeof FileSpreadsheet }[] = [
@@ -86,6 +89,7 @@ export default function App() {
     loadSavedDocuments(INITIAL_SAMPLE_DOCUMENTS)
   );
   const [previewDoc, setPreviewDoc] = useState<SarabanDocument | null>(null);
+  const [editingDoc, setEditingDoc] = useState<SarabanDocument | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -95,7 +99,7 @@ export default function App() {
   const canEdit = !isLiveMode || officerAuthenticated;
   const visibleNavItems = canEdit
     ? NAV_ITEMS
-    : NAV_ITEMS.filter((item) => item.id === 'register' || item.id === 'standards');
+    : NAV_ITEMS.filter((item) => item.id === 'register');
 
   useEffect(() => {
     saveConfig(config);
@@ -106,7 +110,7 @@ export default function App() {
   }, [documents]);
 
   useEffect(() => {
-    if (!canEdit && activeTab !== 'register' && activeTab !== 'standards') {
+    if (!canEdit && activeTab !== 'register') {
       setActiveTab('register');
     }
   }, [canEdit, activeTab]);
@@ -119,7 +123,7 @@ export default function App() {
   }, []);
 
   const handleNavigate = (tab: ActiveTab) => {
-    if (!canEdit && tab !== 'register' && tab !== 'standards') {
+    if (!canEdit && tab !== 'register') {
       setLoginModalOpen(true);
       setMobileMenuOpen(false);
       return;
@@ -331,6 +335,109 @@ export default function App() {
     [config, documents, isLiveMode, showNotice]
   );
 
+  const handleUpdateDocument = useCallback(
+    async (input: UpdateDocumentInput) => {
+      if (!canEdit) {
+        setLoginModalOpen(true);
+        throw new Error('กรุณาเข้าสู่ระบบเจ้าหน้าที่ก่อนแก้ไขเอกสาร');
+      }
+
+      if (isLiveMode) {
+        const existingDoc = documents.find((d) => d.id === input.id);
+        const { doc: updated, scriptOutdated } = await updateDocumentInGas(
+          config,
+          input,
+          existingDoc
+        );
+        if (input.newFiles.length > 0) {
+          const existingLocal =
+            input.fileMode === 'append' ? await getLocalDocumentFiles(input.id) : [];
+          const newEntries = input.newFiles
+            .filter((f) => Boolean(f.base64Data))
+            .map((f, idx) => ({
+              id: `${updated.id}-u${Date.now()}-${idx + 1}`,
+              name: f.name,
+              mimeType: f.mimeType,
+              dataUrl: f.base64Data,
+              sizeBytes: f.sizeBytes,
+              savedAt: new Date().toISOString(),
+            }));
+          if (existingLocal.length > 0 || newEntries.length > 0) {
+            await saveLocalDocumentFiles(updated.id, [...existingLocal, ...newEntries]);
+          }
+        }
+        setDocuments((prev) => prev.map((d) => (d.id === input.id ? { ...d, ...updated } : d)));
+        setPreviewDoc((prev) => (prev && prev.id === input.id ? { ...prev, ...updated } : prev));
+        showNotice(
+          'success',
+          scriptOutdated
+            ? 'บันทึกชื่อเรื่องและเลขที่เอกสารแล้ว (แนะนำให้อัปเดต Code.gs เวอร์ชันล่าสุดและ Deploy เวอร์ชันใหม่เพื่อรองรับการแก้ไขประเภทเอกสารและไฟล์)'
+            : `บันทึกการแก้ไขเอกสาร ${updated.registerNo} เรียบร้อยแล้ว`
+        );
+        return;
+      }
+
+      // Local demo mode
+      const existingLocal =
+        input.fileMode === 'append' ? await getLocalDocumentFiles(input.id) : [];
+      const newEntries = input.newFiles
+        .filter((f) => Boolean(f.base64Data))
+        .map((f, idx) => ({
+          id: `${input.id}-u${Date.now()}-${idx + 1}`,
+          name: f.name,
+          mimeType: f.mimeType,
+          dataUrl: f.base64Data,
+          sizeBytes: f.sizeBytes,
+          savedAt: new Date().toISOString(),
+        }));
+      const mergedLocal = [...existingLocal, ...newEntries];
+      if (mergedLocal.length > 0) {
+        await saveLocalDocumentFiles(input.id, mergedLocal);
+      }
+
+      const retMeta = RETENTION_META[input.retentionPolicy];
+      const updatedAt = new Date().toISOString();
+      const nextPageCount =
+        input.fileMode === 'replace'
+          ? input.newFiles.length
+          : Math.max(input.keepPageUrls.length + input.newFiles.length, mergedLocal.length);
+
+      setDocuments((prev) =>
+        prev.map((d) =>
+          d.id === input.id
+            ? {
+                ...d,
+                registerType: input.registerType,
+                fiscalYearBE: input.fiscalYearBE,
+                docNumber: input.docNumber,
+                docDate: input.docDate,
+                subject: input.subject,
+                actionNote: input.actionNote,
+                securityLevel: input.securityLevel,
+                urgencyLevel: input.urgencyLevel,
+                archivalStage: input.archivalStage,
+                retentionPolicy: input.retentionPolicy,
+                retentionUntilBE:
+                  retMeta.years === null ? null : input.fiscalYearBE + retMeta.years,
+                pageUrls:
+                  input.fileMode === 'replace' ? undefined : input.keepPageUrls,
+                driveFileIds:
+                  input.fileMode === 'replace' ? undefined : input.keepDriveFileIds,
+                pageCount: nextPageCount || d.pageCount,
+                status:
+                  input.archivalStage === 'เก็บเมื่อเสร็จสิ้นการปฏิบัติ'
+                    ? 'archived'
+                    : 'active',
+                updatedAt,
+              }
+            : d
+        )
+      );
+      showNotice('success', 'บันทึกการแก้ไขข้อมูลตัวอย่างเรียบร้อยแล้ว');
+    },
+    [canEdit, config, isLiveMode, showNotice]
+  );
+
   const handleDeleteDocument = useCallback(
     async (id: string) => {
       if (!canEdit) {
@@ -351,7 +458,7 @@ export default function App() {
           : 'ย้ายรายการไปยังถังขยะแล้ว'
       );
     },
-    [config, isLiveMode, showNotice]
+    [canEdit, config, isLiveMode, showNotice]
   );
 
   const handleSyncFolders = useCallback(async () => {
@@ -369,27 +476,72 @@ export default function App() {
   const activeNav = NAV_ITEMS.find((i) => i.id === activeTab) || NAV_ITEMS[0];
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-white">
+    <div className="flex h-full flex-col justify-between bg-[#182B42] text-slate-200">
       <div>
-        <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
-          <button
-            type="button"
-            onClick={() => handleNavigate('register')}
-            className="whitespace-nowrap text-base font-semibold tracking-tight text-slate-900"
-          >
-            สารบรรณดิจิทัล
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex h-8 w-8 items-center justify-center rounded text-slate-500 hover:bg-slate-100 lg:hidden"
-            aria-label="ปิดเมนู"
-          >
-            <X className="h-5 w-5" />
-          </button>
+        {/* Institutional Masthead */}
+        <div className="border-b border-[#B8965A]/30 px-5 py-5">
+          <div className="flex items-start justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => handleNavigate('register')}
+              className="flex items-center gap-3 text-left"
+            >
+              <svg
+                width="34"
+                height="34"
+                viewBox="0 0 36 36"
+                fill="none"
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <rect
+                  x="2"
+                  y="2"
+                  width="32"
+                  height="32"
+                  rx="2"
+                  stroke="#C9A86A"
+                  strokeWidth="1.25"
+                />
+                <rect
+                  x="5.5"
+                  y="5.5"
+                  width="25"
+                  height="25"
+                  rx="1"
+                  stroke="#C9A86A"
+                  strokeOpacity="0.45"
+                  strokeWidth="0.9"
+                />
+                <path
+                  d="M12.5 13h11M12.5 18h11M12.5 23h7"
+                  stroke="#F4EFE6"
+                  strokeWidth="1.4"
+                  strokeLinecap="square"
+                />
+              </svg>
+              <div className="min-w-0">
+                <div className="font-doc truncate text-[16px] font-semibold leading-tight tracking-wide text-[#FBF9F4]">
+                  สารบรรณดิจิทัล
+                </div>
+                <div className="mt-0.5 truncate text-[11px] leading-tight text-[#C9A86A]">
+                  คลังเอกสารลงนาม
+                </div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white lg:hidden"
+              aria-label="ปิดเมนู"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
-        <nav className="space-y-1 p-3" aria-label="เมนูหลัก">
+        {/* Navigation */}
+        <nav className="space-y-0.5 px-3 py-4" aria-label="เมนูหลัก">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -398,13 +550,15 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigate(item.id)}
-                className={`flex w-full items-center gap-3 whitespace-nowrap rounded-md px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+                className={`flex w-full items-center gap-3 whitespace-nowrap rounded px-3 py-2.5 text-left text-[13.5px] font-medium transition-colors ${
                   active
-                    ? 'bg-[#1E3A5F] text-white'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-white/12 text-[#FBF9F4]'
+                    : 'text-slate-300/90 hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
-                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-slate-500'}`} />
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${active ? 'text-[#D8BA80]' : 'text-slate-400'}`}
+                />
                 <span className="truncate">{item.label}</span>
               </button>
             );
@@ -412,32 +566,39 @@ export default function App() {
         </nav>
       </div>
 
-      <div className="border-t border-slate-200 px-5 py-4 text-xs text-slate-500">
-        <div className="truncate font-medium text-slate-800">
+      {/* Official Unit Footer Plate */}
+      <div className="border-t border-white/10 px-5 py-4 text-xs">
+        <div className="font-doc truncate text-[13.5px] font-semibold text-[#F4EFE6]">
           {config.organizationName || 'หน่วยงานราชการ'}
         </div>
-        <div className="mt-0.5 font-mono tabular-nums text-slate-500">
-          {config.departmentCode || '-'} · พ.ศ. {config.fiscalYearBE}
+        <div className="mt-1 flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-slate-400">
+          <span>{config.departmentCode || '-'}</span>
+          <span>พ.ศ. {config.fiscalYearBE}</span>
         </div>
+        {isLiveMode && (
+          <div className="mt-2.5 border-t border-white/10 pt-2 text-[11px] text-[#C9A86A]">
+            {officerAuthenticated ? 'สิทธิ์เจ้าหน้าที่ (แก้ไขได้)' : 'โหมดผู้ชม (อ่านและพิมพ์)'}
+          </div>
+        )}
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] text-[#0F172A]">
+    <div className="min-h-screen bg-[#F4F2ED] text-[#1A2029]">
       {/* Desktop Sidebar */}
-      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white lg:block">
+      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 bg-[#182B42] lg:block">
         {sidebarContent}
       </aside>
 
       {/* Mobile Sidebar Overlay */}
       {mobileMenuOpen && (
         <div
-          className="no-print fixed inset-0 z-40 flex bg-slate-900/35 lg:hidden"
+          className="no-print fixed inset-0 z-40 flex bg-[#0F1B2B]/50 lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         >
           <aside
-            className="h-full w-64 border-r border-slate-200 bg-white"
+            className="h-full w-64 bg-[#182B42]"
             onClick={(e) => e.stopPropagation()}
           >
             {sidebarContent}
@@ -448,33 +609,32 @@ export default function App() {
       {/* Main Content Area */}
       <div className="lg:pl-64 print:pl-0">
         {/* Top Header Bar */}
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-8">
+        <header className="no-print sticky top-0 z-20 flex h-[68px] items-center justify-between gap-4 border-b border-[#E2DDD3] bg-[#FFFFFF]/95 px-4 backdrop-blur-sm sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded text-[#3B424C] hover:bg-[#F4F2ED] lg:hidden"
               aria-label="เปิดเมนู"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="flex min-w-0 items-center gap-2 text-sm">
-              <span className="hidden whitespace-nowrap text-slate-500 sm:inline">
-                สารบรรณดิจิทัล
-              </span>
-              <span className="hidden text-slate-300 sm:inline" aria-hidden="true">
-                /
-              </span>
-              <h1 className="truncate font-semibold text-slate-900">{activeNav.label}</h1>
+            <div className="min-w-0">
+              <h1 className="font-doc truncate text-[19px] font-bold leading-tight text-[#182B42]">
+                {activeNav.label}
+              </h1>
+              <div className="hidden truncate text-[11.5px] leading-tight text-[#6A7079] sm:block">
+                {config.organizationName || 'หน่วยงานราชการ'} · ระบบจัดเก็บเอกสารที่ลงนามแล้ว
+              </div>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             {isLiveMode && canEdit && (
               <button
                 type="button"
                 onClick={handleCopyViewerLink}
-                className="hidden items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 md:inline-flex"
+                className="hidden items-center gap-1.5 whitespace-nowrap shrink-0 rounded border border-[#D4CEC2] bg-white px-3 py-1.5 text-xs font-medium text-[#2F3742] transition-colors hover:bg-[#FAF8F4] md:inline-flex"
               >
                 {copiedShareLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copiedShareLink ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกลิงก์ผู้ชม'}
@@ -485,9 +645,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setLoginModalOpen(true)}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md bg-[#1E3A5F] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#162C49]"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded bg-[#182B42] px-4 py-2 text-xs font-medium text-[#FBF9F4] transition-colors hover:bg-[#101F31]"
               >
-                <Lock className="h-3.5 w-3.5" />
+                <Lock className="h-3.5 w-3.5 text-[#D8BA80]" />
                 เข้าสู่ระบบเจ้าหน้าที่
               </button>
             ) : (
@@ -496,7 +656,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleOfficerLogout}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded border border-[#D4CEC2] bg-white px-3 py-1.5 text-xs font-medium text-[#2F3742] transition-colors hover:bg-[#FAF8F4]"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">ออกจากระบบ</span>
@@ -506,7 +666,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleNavigate('settings')}
-                    className="hidden whitespace-nowrap text-xs text-slate-600 transition-colors hover:text-[#1E3A5F] sm:inline"
+                    className="hidden whitespace-nowrap text-xs font-medium text-[#5A616B] transition-colors hover:text-[#182B42] sm:inline"
                   >
                     โหมดข้อมูลต้นแบบ
                   </button>
@@ -515,9 +675,9 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleNavigate('create')}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md bg-[#1E3A5F] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#162C49]"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded bg-[#182B42] px-4 py-2 text-xs font-medium text-[#FBF9F4] transition-colors hover:bg-[#101F31]"
                   >
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-4 w-4 text-[#D8BA80]" />
                     จัดเก็บเอกสารใหม่
                   </button>
                 )}
@@ -530,10 +690,10 @@ export default function App() {
         {notice && (
           <div className="no-print px-4 pt-4 sm:px-8">
             <div
-              className={`flex items-center justify-between gap-3 rounded-md border px-4 py-2.5 text-xs font-medium ${
+              className={`flex items-center justify-between gap-3 rounded border px-4 py-2.5 text-xs font-medium ${
                 notice.type === 'success'
-                  ? 'border-green-200 bg-green-50 text-green-800'
-                  : 'border-red-200 bg-red-50 text-red-800'
+                  ? 'border-[#C5D8C9] bg-[#F1F7F2] text-[#1E4D2B]'
+                  : 'border-[#E6C5C5] bg-[#FDF3F3] text-[#8B1E1E]'
               }`}
             >
               <span>{notice.text}</span>
@@ -550,7 +710,7 @@ export default function App() {
         )}
 
         {/* Active View Content */}
-        <main className="no-print mx-auto max-w-[1320px] px-4 py-6 sm:px-8 sm:py-8">
+        <main className="no-print mx-auto max-w-[1340px] px-4 py-6 sm:px-8 sm:py-7">
           {activeTab === 'register' && (
             <DocumentRegister
               documents={documents}
@@ -561,6 +721,13 @@ export default function App() {
                 void handleSyncFromGas();
               }}
               onPreviewDoc={(doc) => setPreviewDoc(doc)}
+              onEditDoc={(doc) => {
+                if (!canEdit) {
+                  setLoginModalOpen(true);
+                  return;
+                }
+                setEditingDoc(doc);
+              }}
               onGoCreate={() => handleNavigate('create')}
               onGoSettings={() => handleNavigate('settings')}
             />
@@ -586,7 +753,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'standards' && (
+          {canEdit && activeTab === 'standards' && (
             <GovernmentStandards
               onGoScript={() => handleNavigate('script')}
               onGoCreate={() => handleNavigate('create')}
@@ -620,6 +787,14 @@ export default function App() {
         isLiveMode={isLiveMode}
         onClose={() => setPreviewDoc(null)}
         onDelete={canEdit ? handleDeleteDocument : undefined}
+      />
+
+      {/* Edit Document Modal */}
+      <DocumentEditModal
+        doc={canEdit ? editingDoc : null}
+        isLiveMode={isLiveMode}
+        onClose={() => setEditingDoc(null)}
+        onSave={handleUpdateDocument}
       />
 
       {/* Officer Login Modal */}

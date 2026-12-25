@@ -1,15 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "IBM Plex Sans Thai", system-ui, -apple-system, sans-serif;
+  --font-sans: "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+  --font-doc: "Noto Sans Thai", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-archive-navy: #182B42;
+  --color-archive-navy-hover: #101F31;
+  --color-archive-brass: #B8965A;
+  --color-archive-paper: #F4F2ED;
+  --color-archive-linen: #FAF8F4;
+  --color-archive-rule: #E2DDD3;
+  --color-archive-ink: #1A2029;
+  --color-archive-muted: #5A616B;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #F7F8FA;
-    color: #0F172A;
+    background-color: #F4F2ED;
+    color: #1A2029;
+  }
+
+  ::selection {
+    background-color: #182B42;
+    color: #ffffff;
   }
 
   button,
@@ -17,8 +32,12 @@
   input,
   select,
   textarea {
-    outline-color: #1E3A5F;
+    outline-color: #182B42;
   }
+}
+
+.font-doc {
+  font-family: var(--font-doc);
 }
 
 .tabular-nums {
@@ -27,16 +46,16 @@
 
 /* Official rubber stamp preview typography */
 .official-stamp-blue {
-  border: 1.5px solid #1D4ED8;
-  color: #1D4ED8;
+  border: 1.5px solid #1E40AF;
+  color: #1E40AF;
 }
 
 .official-stamp-red {
-  border: 1.5px solid #B91C1C;
-  color: #B91C1C;
+  border: 1.5px solid #991B1B;
+  color: #991B1B;
 }
 
-/* Smooth scrollbar for dense tables and code views */
+/* Restrained scrollbar matching warm archival canvas */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -47,12 +66,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 4px;
+  background: #CFC8BC;
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #A9A091;
 }
 
 @media (prefers-reduced-motion: reduce) {
