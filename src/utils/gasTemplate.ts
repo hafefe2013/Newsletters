@@ -635,8 +635,13 @@ function handleUpdate_(data) {
     trashFiles_(idsToTrash);
   }
 
-  // อัปโหลดไฟล์ใหม่เข้าโฟลเดอร์ปลายทาง
-  const pathInfo = ensureTargetFolder_(fiscalYearBE, registerType, department);
+  // อัปโหลดไฟล์ใหม่เข้าโฟลเดอร์ปลายทาง (เปิดโฟลเดอร์เฉพาะเมื่อมีการอัปโหลดไฟล์ใหม่เพื่อหลีกเลี่ยงโฟลเดอร์เปล่า)
+  const existingFolderPath = String(getExisting('FolderPath', -1) || CONFIG.ROOT_FOLDER_NAME);
+  let pathInfo = { folder: null, path: existingFolderPath };
+  if (newFiles.length > 0) {
+    const rootFolder = getRootFolder_();
+    pathInfo = resolveTargetFolder_(rootFolder, fiscalYearBE, registerType, department);
+  }
   const startPageOffset = finalUrls.length;
   let primaryMime = '';
   let primaryFileName = docNumber || existingDocNumber || ('document-' + docId);
