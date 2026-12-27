@@ -33,6 +33,7 @@ jobs:
         run: npm run build
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_GAS_WEBAPP_URL: ${{ vars.VITE_GAS_WEBAPP_URL || secrets.VITE_GAS_WEBAPP_URL }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

@@ -116,6 +116,7 @@ const CONFIG = {
   AUTO_CREATE_FOLDERS: ${config.autoCreateFolders ? 'true' : 'false'}, // false = เก็บไฟล์ไว้ที่ FOLDER_ID เดิมโดยตรง
   DEFAULT_FISCAL_YEAR_BE: ${config.fiscalYearBE || 2569},
   DEFAULT_DEPARTMENTS: ${deptsLiteral},
+  FRONTEND_URL: 'https://hafefe2013.github.io/Newsletters/',
   MAX_FILE_BYTES: 15 * 1024 * 1024,
   MAX_TOTAL_BYTES: 35 * 1024 * 1024
 };
@@ -157,43 +158,48 @@ const EXTENDED_HEADERS = [
 // Entry Points: doGet & doPost (รองรับทั้งระบบใหม่และระบบเดิม)
 // ============================================================
 
-function doGet(e) {
-  const params = (e && e.parameter) || {};
-  const action = params.action || '';
+// ปิดการเปิดหน้าเว็บเดิม (Index.html) และ GET endpoints สาธารณะทั้งหมด
+// ให้เปิดใช้งานได้ผ่านหน้าเว็บหลักที่ CONFIG.FRONTEND_URL เท่านั้น
+function doGet() {
+  return buildRedirectPage_();
+}
 
-  // Legacy GET actions (Index.html เดิม)
-  if (action === 'getNewsletters') {
-    return getNewsletters();
-  }
-  if (action === 'getLatestNewsletters') {
-    return getLatestNewsletters();
-  }
-  if (action === 'getImage') {
-    return getImage(e);
-  }
+function buildRedirectPage_() {
+  const targetUrl = String(CONFIG.FRONTEND_URL || 'https://hafefe2013.github.io/Newsletters/');
+  const safeUrl = targetUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const safeOrg = String(CONFIG.ORGANIZATION_NAME || 'สารบรรณดิจิทัล')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  const jsUrl = JSON.stringify(targetUrl);
 
-  // New Web App GET actions (เปิดให้อ่านสาธารณะได้สำหรับลิงก์ผู้ชมแบบดูอย่างเดียว)
-  if (action === 'ping' || action === 'getStats') {
-    return jsonResponse_(handlePing_());
-  }
-  if (action === 'list') {
-    return jsonResponse_(handleList_(params));
-  }
+  const html =
+    '<!doctype html><html lang="th"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta http-equiv="refresh" content="0;url=' + safeUrl + '">' +
+    '<title>' + safeOrg + ' — ย้ายไปยังหน้าเว็บใหม่</title>' +
+    '<style>' +
+    'body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F4F2ED;color:#1A2029;font-family:sans-serif;padding:24px;}' +
+    '.card{max-width:440px;width:100%;background:#FFFFFF;border:1px solid #E2DDD3;border-radius:4px;padding:32px;text-align:center;}' +
+    'h1{margin:0 0 8px;font-size:18px;color:#182B42;}' +
+    'p{margin:0 0 20px;font-size:14px;line-height:1.6;color:#525862;}' +
+    'a.btn{display:inline-block;background:#182B42;color:#FBF9F4;text-decoration:none;padding:10px 20px;border-radius:4px;font-size:14px;font-weight:600;}' +
+    'a.btn:hover{background:#101F31;}' +
+    '.url{margin-top:16px;font-size:12px;color:#6B727C;word-break:break-all;}' +
+    '</style></head><body>' +
+    '<div class="card">' +
+    '<h1>' + safeOrg + '</h1>' +
+    '<p>ลิงก์นี้ถูกปิดการใช้งานสำหรับเปิดดูโดยตรงแล้ว<br>กำลังพาคุณไปยังระบบสารบรรณดิจิทัลหน้าเว็บใหม่...</p>' +
+    '<a class="btn" href="' + safeUrl + '" target="_top" rel="noopener noreferrer">เปิดหน้าเว็บใหม่</a>' +
+    '<div class="url">' + safeUrl + '</div>' +
+    '</div>' +
+    '<script>try{window.top.location.replace(' + jsUrl + ');}catch(e){window.location.replace(' + jsUrl + ');}</script>' +
+    '</body></html>';
 
-  // กรณีเปิด Web App URL ตรงในเบราว์เซอร์ -> เปิดหน้า index.html เดิม (ถ้ามีไฟล์ชื่อ index หรือ Index)
-  try {
-    return HtmlService.createTemplateFromFile('index').evaluate()
-      .setTitle(CONFIG.ORGANIZATION_NAME + ' — ระบบจัดเก็บเอกสาร')
-      .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
-  } catch (err1) {
-    try {
-      return HtmlService.createTemplateFromFile('Index').evaluate()
-        .setTitle(CONFIG.ORGANIZATION_NAME + ' — ระบบจัดเก็บเอกสาร')
-        .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
-    } catch (err2) {
-      return jsonResponse_(handlePing_());
-    }
-  }
+  return HtmlService.createHtmlOutput(html)
+    .setTitle(CONFIG.ORGANIZATION_NAME + ' — ย้ายไปยังหน้าเว็บใหม่')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 function doPost(e) {
