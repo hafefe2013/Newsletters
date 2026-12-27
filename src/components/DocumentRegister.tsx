@@ -106,25 +106,6 @@ export function DocumentRegister({
     return Array.from(years).sort((a, b) => b - a);
   }, [documents, showTrashed]);
 
-  const tabCounts = useMemo(() => {
-    const counts: Record<'all' | RegisterType, number> = {
-      all: 0,
-      command: 0,
-      announcement: 0,
-      memo: 0,
-      general: 0,
-    };
-    documents.forEach((doc) => {
-      if (!showTrashed && doc.status === 'trashed') return;
-      const { yearBE, month } = getDocYearMonth(doc);
-      if (yearFilter !== 'all' && yearBE !== Number(yearFilter)) return;
-      if (monthFilter !== 'all' && month !== Number(monthFilter)) return;
-      counts.all += 1;
-      counts[doc.registerType] += 1;
-    });
-    return counts;
-  }, [documents, showTrashed, yearFilter, monthFilter]);
-
   const visibleDocs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return documents.filter((doc) => {
@@ -220,7 +201,6 @@ export function DocumentRegister({
           <div className="flex items-center gap-1 overflow-x-auto sm:gap-5" role="tablist">
             {FILTER_TABS.map((tab) => {
               const active = typeFilter === tab.id;
-              const count = tabCounts[tab.id];
               return (
                 <button
                   key={tab.id}
@@ -228,20 +208,13 @@ export function DocumentRegister({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setTypeFilter(tab.id)}
-                  className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 pb-3 pt-2.5 text-[13px] transition-colors sm:px-0 ${
+                  className={`relative flex shrink-0 items-center whitespace-nowrap px-2 pb-3 pt-2.5 text-[13px] transition-colors sm:px-0 ${
                     active
                       ? 'font-semibold text-[#182B42]'
                       : 'font-medium text-[#6B727C] hover:text-[#182B42]'
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span
-                    className={`font-mono text-[11px] tabular-nums ${
-                      active ? 'text-[#8C6D3F]' : 'text-[#9AA0A8]'
-                    }`}
-                  >
-                    {count}
-                  </span>
                   {active && (
                     <span
                       aria-hidden="true"
