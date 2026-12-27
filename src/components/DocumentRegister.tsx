@@ -1,15 +1,13 @@
 import { useMemo, useState } from 'react';
 import {
-  Download,
   ExternalLink,
   Pencil,
   Plus,
-  RefreshCw,
   Search,
 } from 'lucide-react';
 import { REGISTER_TYPE_META, RETENTION_META } from '../data/standards';
 import { RegisterType, SarabanDocument } from '../types/document';
-import { exportDocumentsToCsv, formatThaiDate } from '../utils/gasClient';
+import { formatThaiDate } from '../utils/gasClient';
 
 interface DocumentRegisterProps {
   documents: SarabanDocument[];
@@ -204,29 +202,6 @@ export function DocumentRegister({
               );
             })}
           </div>
-
-          <div className="flex items-center gap-2 pb-2.5">
-            {isLiveMode && (
-              <button
-                type="button"
-                onClick={onSyncFromGas}
-                disabled={isSyncing}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded border border-[#D4CEC2] bg-white px-3 py-1.5 text-xs font-medium text-[#2F3742] transition-colors hover:bg-[#FAF8F4] disabled:opacity-50"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                ดึงข้อมูลล่าสุด
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => exportDocumentsToCsv(visibleDocs)}
-              disabled={visibleDocs.length === 0}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded border border-[#D4CEC2] bg-white px-3 py-1.5 text-xs font-medium text-[#2F3742] transition-colors hover:bg-[#FAF8F4] disabled:opacity-50"
-            >
-              <Download className="h-3.5 w-3.5" />
-              ส่งออก CSV
-            </button>
-          </div>
         </div>
 
         {/* Search & Filter Strip */}
@@ -335,18 +310,6 @@ export function DocumentRegister({
                   const pageCount =
                     doc.pageCount || doc.pageUrls?.length || (doc.driveFileUrl ? 1 : 0);
 
-                  const metaBits: string[] = [];
-                  if (doc.signerName) {
-                    metaBits.push(
-                      doc.signerPosition
-                        ? `ผู้ลงนาม ${doc.signerName} · ${doc.signerPosition}`
-                        : `ผู้ลงนาม ${doc.signerName}`
-                    );
-                  }
-                  if (doc.department && doc.department !== 'ทั่วไป') {
-                    metaBits.push(doc.department);
-                  }
-
                   return (
                     <tr
                       key={doc.id}
@@ -392,19 +355,11 @@ export function DocumentRegister({
                         >
                           {doc.subject}
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-[#646B75]">
-                          {doc.docNumber && (
-                            <span className="font-mono tabular-nums text-[#5A616B]">
-                              {doc.docNumber}
-                            </span>
-                          )}
-                          {metaBits.map((bit) => (
-                            <span key={bit} className="inline-flex items-center gap-2.5">
-                              <span aria-hidden="true" className="text-[#CFC9BE]">·</span>
-                              <span>{bit}</span>
-                            </span>
-                          ))}
-                        </div>
+                        {doc.docNumber && (
+                          <div className="mt-1 font-mono text-[12px] tabular-nums text-[#5A616B]">
+                            {doc.docNumber}
+                          </div>
+                        )}
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-4 align-top text-[13px] tabular-nums text-[#3C434D]">

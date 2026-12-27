@@ -89,26 +89,20 @@ export function OfficerLoginModal({
         </div>
 
         <p className="mt-4 text-[12.5px] leading-relaxed text-[#525862]">
-          บุคคลทั่วไปสามารถเปิดดูและพิมพ์เอกสารได้ทันทีโดยไม่ต้องเข้าสู่ระบบ หากต้องการเพิ่ม แก้ไข ลบ หรือตั้งค่าระบบ กรุณากรอกรหัสผ่านเจ้าหน้าที่ (<span className="font-mono text-[#182B42]">SECRET_TOKEN</span> ในไฟล์ <span className="font-mono text-[#182B42]">Code.gs</span>)
+          บุคคลทั่วไปสามารถเปิดดูและพิมพ์เอกสารได้ทันทีโดยไม่ต้องเข้าสู่ระบบ หากต้องการเพิ่ม แก้ไข ลบ หรือตั้งค่าระบบ กรุณากรอกรหัสผ่าน
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <label
-              htmlFor="officer-token-input"
-              className="block text-xs font-medium text-[#3C434D]"
-            >
-              รหัสผ่านเจ้าหน้าที่ (SECRET_TOKEN)
-            </label>
             <input
               id="officer-token-input"
               type="password"
+              aria-label="รหัสผ่าน"
               autoFocus
               autoComplete="current-password"
               value={token}
               onChange={(e) => setToken(e.target.value)}
-              placeholder="กรอกรหัสผ่านที่ตั้งไว้ใน Code.gs"
-              className="mt-1.5 h-10 w-full rounded border border-[#D4CEC2] bg-[#FAF8F4] px-3 font-mono text-sm text-[#1A2029] focus:border-[#182B42] focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded border border-[#D4CEC2] bg-[#FAF8F4] px-3 font-mono text-sm text-[#1A2029] focus:border-[#182B42] focus:bg-white focus:outline-none"
             />
           </div>
 
