@@ -58,6 +58,16 @@ function getDocYearMonth(doc: SarabanDocument): { yearBE: number; month: number 
   };
 }
 
+function formatShortDocNumber(doc: SarabanDocument): string {
+  const raw = (doc.docNumber || '').trim();
+  if (!raw) return doc.registerNo;
+  const cleaned = raw
+    .replace(/^(?:เลขที่หนังสือ|ฉบับที่)\s*/, '')
+    .replace(/\s*ประจำเดือน.*$/, '')
+    .trim();
+  return cleaned || doc.registerNo;
+}
+
 export function DocumentRegister({
   documents,
   isLiveMode,
@@ -295,7 +305,7 @@ export function DocumentRegister({
             <table className="w-full min-w-[780px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#E2DDD3] bg-[#FBF9F6] text-[11.5px] font-semibold tracking-wide text-[#6A6F78]">
-                  <th className="w-[128px] whitespace-nowrap px-5 py-3 sm:px-6">เลขจัดเก็บ</th>
+                  <th className="min-w-[144px] whitespace-nowrap px-5 py-3 sm:px-6">เลขที่หนังสือ</th>
                   <th className="px-4 py-3">เรื่อง / เลขที่เอกสาร</th>
                   <th className="w-[128px] whitespace-nowrap px-4 py-3">วันที่ลงนาม</th>
                   <th className="w-[180px] whitespace-nowrap px-4 py-3">กำหนดจัดเก็บ</th>
@@ -320,7 +330,7 @@ export function DocumentRegister({
                     >
                       <td className="whitespace-nowrap px-5 py-4 align-top sm:px-6">
                         <div className="font-mono text-[13.5px] font-semibold tabular-nums text-[#182B42]">
-                          {doc.registerNo}
+                          {formatShortDocNumber(doc)}
                         </div>
                         <div className="mt-1 text-[11.5px] text-[#6E747D]">
                           {typeMeta.shortLabel}
