@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Pencil,
   Plus,
@@ -20,6 +22,8 @@ interface DocumentRegisterProps {
   onGoCreate: () => void;
   onGoSettings: () => void;
 }
+
+const PAGE_SIZE = 20;
 
 const FILTER_TABS: { id: 'all' | RegisterType; label: string }[] = [
   { id: 'all', label: 'ทั้งหมด' },
@@ -84,6 +88,11 @@ export function DocumentRegister({
   const [yearFilter, setYearFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showTrashed, setShowTrashed] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [typeFilter, monthFilter, yearFilter, searchQuery, showTrashed]);
 
   const availableYearsBE = useMemo(() => {
     const years = new Set<number>();
@@ -144,6 +153,36 @@ export function DocumentRegister({
     showTrashed,
   ]);
 
+  const totalPages = Math.max(1, Math.ceil(visibleDocs.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = visibleDocs.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE;
+  const endIndex = Math.min(startIndex + PAGE_SIZE, visibleDocs.length);
+  const paginatedDocs = useMemo(
+    () => visibleDocs.slice(startIndex, endIndex),
+    [visibleDocs, startIndex, endIndex]
+  );
+
+  const pageNumbers = useMemo(() => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    const items: (number | 'ellipsis-start' | 'ellipsis-end')[] = [1];
+    const start = Math.max(2, safePage - 1);
+    const end = Math.min(totalPages - 1, safePage + 1);
+    if (start > 2) items.push('ellipsis-start');
+    for (let p = start; p <= end; p++) items.push(p);
+    if (end < totalPages - 1) items.push('ellipsis-end');
+    items.push(totalPages);
+    return items;
+  }, [totalPages, safePage]);
+
+  const handleChangePage = (page: number) => {
+    const next = Math.max(1, Math.min(totalPages, page));
+    if (next === safePage) return;
+    setCurrentPage(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
     yearFilter !== 'all' ||
@@ -153,6 +192,7 @@ export function DocumentRegister({
     setSearchQuery('');
     setYearFilter('all');
     setMonthFilter('all');
+    setCurrentPage(1);
   };
 
   return (
@@ -313,7 +353,7 @@ export function DocumentRegister({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ECE8DF]">
-                {visibleDocs.map((doc) => {
+                {paginatedDocs.map((doc) => {
                   const typeMeta = REGISTER_TYPE_META[doc.registerType];
                   const retentionMeta = RETENTION_META[doc.retentionPolicy];
                   const isTrashed = doc.status === 'trashed';
@@ -435,16 +475,67 @@ export function DocumentRegister({
           )}
         </div>
 
-        {/* Quiet Editorial Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2DDD3] bg-[#FBF9F6] px-5 py-2.5 text-[11.5px] text-[#6E747D] sm:px-6">
+        {/* Quiet Editorial Footer + Pagination */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2DDD3] bg-[#FBF9F6] px-5 py-3 text-[11.5px] text-[#6E747D] sm:px-6">
           <span className="tabular-nums">
-            แสดง {visibleDocs.length} จาก {documents.length} รายการ
+            {visibleDocs.length === 0
+              ? 'แสดง 0 รายการ'
+              : `แสดง ${startIndex + 1}–${endIndex} จาก ${visibleDocs.length} รายการ (หน้า ${safePage}/${totalPages})`}
           </span>
-          <span>
-            {canEdit
-              ? 'คลิกที่แถวเอกสารหรือ "ดูรายละเอียด" เพื่อเปิดดูและพิมพ์'
-              : 'โหมดอ่านอย่างเดียว · คลิก "ดูรายละเอียด" เพื่อเปิดดูและพิมพ์เอกสาร'}
-          </span>
+
+          {totalPages > 1 ? (
+            <nav aria-label="เปลี่ยนหน้าเอกสาร" className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleChangePage(safePage - 1)}
+                disabled={safePage === 1}
+                className="inline-flex h-7 items-center gap-1 rounded border border-[#D4CEC2] bg-white px-2 text-xs font-medium text-[#3C434D] transition-colors hover:bg-[#FAF8F4] disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="หน้าก่อนหน้า"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                ก่อนหน้า
+              </button>
+
+              {pageNumbers.map((item) =>
+                typeof item === 'number' ? (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => handleChangePage(item)}
+                    aria-current={item === safePage ? 'page' : undefined}
+                    className={`inline-flex h-7 min-w-[28px] items-center justify-center rounded border px-2 text-xs font-medium tabular-nums transition-colors ${
+                      item === safePage
+                        ? 'border-[#182B42] bg-[#182B42] text-[#FBF9F4]'
+                        : 'border-[#D4CEC2] bg-white text-[#3C434D] hover:bg-[#FAF8F4]'
+                    }`}
+                  >
+                    {item}
+                  </button>
+                ) : (
+                  <span key={item} className="px-1 text-[#9AA0A8]">
+                    …
+                  </span>
+                )
+              )}
+
+              <button
+                type="button"
+                onClick={() => handleChangePage(safePage + 1)}
+                disabled={safePage === totalPages}
+                className="inline-flex h-7 items-center gap-1 rounded border border-[#D4CEC2] bg-white px-2 text-xs font-medium text-[#3C434D] transition-colors hover:bg-[#FAF8F4] disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="หน้าถัดไป"
+              >
+                ถัดไป
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </nav>
+          ) : (
+            <span>
+              {canEdit
+                ? 'คลิกที่แถวเอกสารหรือ "ดูรายละเอียด" เพื่อเปิดดูและพิมพ์'
+                : 'โหมดอ่านอย่างเดียว · คลิก "ดูรายละเอียด" เพื่อเปิดดูและพิมพ์เอกสาร'}
+            </span>
+          )}
         </div>
       </div>
     </div>
