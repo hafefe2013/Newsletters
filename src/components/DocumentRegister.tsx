@@ -7,7 +7,7 @@ import {
   Plus,
   Search,
 } from 'lucide-react';
-import { REGISTER_TYPE_META, RETENTION_META } from '../data/standards';
+import { REGISTER_TYPE_META } from '../data/standards';
 import { RegisterType, SarabanDocument } from '../types/document';
 import { formatThaiDate } from '../utils/gasClient';
 
@@ -342,20 +342,18 @@ export function DocumentRegister({
               )}
             </div>
           ) : (
-            <table className="w-full min-w-[780px] border-collapse text-left">
+            <table className="w-full min-w-[640px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#E2DDD3] bg-[#FBF9F6] text-[11.5px] font-semibold tracking-wide text-[#6A6F78]">
                   <th className="min-w-[144px] whitespace-nowrap px-5 py-3 sm:px-6">เลขที่หนังสือ</th>
-                  <th className="px-4 py-3">เรื่อง / เลขที่เอกสาร</th>
+                  <th className="px-4 py-3">เรื่อง</th>
                   <th className="w-[128px] whitespace-nowrap px-4 py-3">วันที่ลงนาม</th>
-                  <th className="w-[180px] whitespace-nowrap px-4 py-3">กำหนดจัดเก็บ</th>
                   <th className="w-[168px] whitespace-nowrap px-5 py-3 text-right sm:px-6">เอกสาร</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ECE8DF]">
                 {paginatedDocs.map((doc) => {
                   const typeMeta = REGISTER_TYPE_META[doc.registerType];
-                  const retentionMeta = RETENTION_META[doc.retentionPolicy];
                   const isTrashed = doc.status === 'trashed';
                   const pageCount =
                     doc.pageCount || doc.pageUrls?.length || (doc.driveFileUrl ? 1 : 0);
@@ -405,26 +403,10 @@ export function DocumentRegister({
                         >
                           {doc.subject}
                         </div>
-                        {doc.docNumber && (
-                          <div className="mt-1 font-mono text-[12px] tabular-nums text-[#5A616B]">
-                            {doc.docNumber}
-                          </div>
-                        )}
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-4 align-top text-[13px] tabular-nums text-[#3C434D]">
                         {formatThaiDate(doc.docDate)}
-                      </td>
-
-                      <td className="whitespace-nowrap px-4 py-4 align-top text-[12px]">
-                        <div className="text-[#49505A]">{doc.archivalStage}</div>
-                        <div
-                          className={`mt-1 font-medium tabular-nums ${
-                            retentionMeta.ink === 'red' ? 'text-[#991B1B]' : 'text-[#1E40AF]'
-                          }`}
-                        >
-                          {retentionMeta.stampText(doc.fiscalYearBE)}
-                        </div>
                       </td>
 
                       <td
