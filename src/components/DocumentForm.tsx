@@ -28,6 +28,7 @@ interface DocumentFormProps {
 }
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
+const MAX_TOTAL_UPLOAD_BYTES = 35 * 1024 * 1024;
 const MAX_FILES_PER_DOC = 30;
 
 export function DocumentForm({
@@ -111,6 +112,14 @@ export function DocumentForm({
     const oversized = toProcess.find((f) => f.size > MAX_FILE_BYTES);
     if (oversized) {
       setErrorMsg(`ไฟล์ "${oversized.name}" มีขนาดเกิน 15 MB สำหรับการอัปโหลดผ่าน Apps Script Base64`);
+      e.target.value = '';
+      return;
+    }
+
+    const currentBytes = selectedFiles.reduce((sum, f) => sum + (f.sizeBytes || 0), 0);
+    const addedBytes = toProcess.reduce((sum, f) => sum + f.size, 0);
+    if (currentBytes + addedBytes > MAX_TOTAL_UPLOAD_BYTES) {
+      setErrorMsg('ขนาดไฟล์รวมทั้งหมดเกิน 35 MB กรุณาแบ่งอัปโหลดหรือลดขนาดไฟล์ก่อนบันทึก');
       e.target.value = '';
       return;
     }

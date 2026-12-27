@@ -84,6 +84,22 @@ export async function getLocalDocumentFiles(docId: string): Promise<CachedFileRe
   }
 }
 
+export async function deleteLocalDocumentFiles(docId: string): Promise<void> {
+  memoryCache.delete(docId);
+  try {
+    const db = await openDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(docId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('Failed to delete cached files'));
+    });
+    db.close();
+  } catch {
+    // Ignore IndexedDB cleanup errors
+  }
+}
+
 export function extractDriveFileIdFromUrl(url?: string): string | null {
   if (!url) return null;
   const matchD = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);

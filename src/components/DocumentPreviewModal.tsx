@@ -18,7 +18,7 @@ import {
   extractDriveFileIdFromUrl,
   getLocalDocumentFiles,
 } from '../utils/fileCache';
-import { formatBytes, formatThaiDate } from '../utils/gasClient';
+import { formatBytes, formatThaiDate, isSafeHttpUrl } from '../utils/gasClient';
 
 interface DocumentPreviewModalProps {
   doc: SarabanDocument | null;
@@ -127,27 +127,29 @@ export function DocumentPreviewModal({
     const driveIds = (doc.driveFileIds || []).filter((id) => id && id.trim());
 
     if (remoteUrls.length > 0) {
-      return remoteUrls.map((url, idx) => {
-        const trimmed = url.trim();
-        const inferredId = driveIds[idx] || extractDriveFileIdFromUrl(trimmed);
-        const isLh3Image =
-          trimmed.includes('lh3.googleusercontent.com') ||
-          /\.(png|jpe?g|webp|gif)(\?|$)/i.test(trimmed);
-        const driveEmbedUrl = inferredId
-          ? `https://drive.google.com/file/d/${inferredId}/preview`
-          : trimmed.includes('drive.google.com')
-            ? trimmed.replace(/\/view(\?.*)?$/, '/preview')
-            : null;
+      return remoteUrls
+        .map((url) => url.trim())
+        .filter((trimmed) => isSafeHttpUrl(trimmed))
+        .map((trimmed, idx) => {
+          const inferredId = driveIds[idx] || extractDriveFileIdFromUrl(trimmed);
+          const isLh3Image =
+            trimmed.includes('lh3.googleusercontent.com') ||
+            /\.(png|jpe?g|webp|gif)(\?|$)/i.test(trimmed);
+          const driveEmbedUrl = inferredId
+            ? `https://drive.google.com/file/d/${inferredId}/preview`
+            : trimmed.includes('drive.google.com')
+              ? trimmed.replace(/\/view(\?.*)?$/, '/preview')
+              : null;
 
-        return {
-          key: `remote-${idx}-${inferredId || trimmed}`,
-          label: `หน้า ${idx + 1}`,
-          kind: isLh3Image ? 'remote_image' : 'remote_drive',
-          remoteUrl: trimmed,
-          driveFileId: inferredId,
-          driveEmbedUrl,
-        };
-      });
+          return {
+            key: `remote-${idx}-${inferredId || trimmed}`,
+            label: `หน้า ${idx + 1}`,
+            kind: isLh3Image ? 'remote_image' : 'remote_drive',
+            remoteUrl: trimmed,
+            driveFileId: inferredId,
+            driveEmbedUrl: driveEmbedUrl && isSafeHttpUrl(driveEmbedUrl) ? driveEmbedUrl : null,
+          };
+        });
     }
 
     const singleDriveId = extractDriveFileId(doc);
@@ -180,10 +182,11 @@ export function DocumentPreviewModal({
   const retentionMeta = RETENTION_META[doc.retentionPolicy];
   const stampLabel = retentionMeta.stampText(doc.fiscalYearBE);
 
-  const openDriveUrl =
+  const candidateOpenUrl =
     activePage?.driveFileId
       ? `https://drive.google.com/file/d/${activePage.driveFileId}/view`
-      : activePage?.remoteUrl || doc.driveFileUrl || null;
+      : activePage?.remoteUrl || doc.driveFileUrl || '';
+  const openDriveUrl = isSafeHttpUrl(candidateOpenUrl) ? candidateOpenUrl : null;
 
   const handleDownloadLocal = () => {
     const file = activePage?.localFile;
@@ -204,41 +207,39 @@ export function DocumentPreviewModal({
     frame.style.width = '0';
     frame.style.height = '0';
     frame.style.border = '0';
-    document.body.appendChild(frame);
-
-    const frameDoc = frame.contentDocument || frame.contentWindow?.document;
-    if (!frameDoc) {
-      document.body.removeChild(frame);
-      window.print();
-      return;
-    }
-
-    frameDoc.open();
-    frameDoc.write(
+    frame.srcdoc =
       '<!doctype html><html><head><title>Print</title>' +
-        '<style>@page{margin:10mm;}body{margin:0;display:flex;justify-content:center;align-items:flex-start;}img{max-width:100%;max-height:100vh;object-fit:contain;}</style>' +
-        '</head><body></body></html>'
-    );
-    frameDoc.close();
+      '<style>@page{margin:10mm;}body{margin:0;display:flex;justify-content:center;align-items:flex-start;}img{max-width:100%;max-height:100vh;object-fit:contain;}</style>' +
+      '</head><body></body></html>';
 
-    const img = frameDoc.createElement('img');
-    img.referrerPolicy = 'no-referrer';
-    img.src = src;
-    img.onload = () => {
-      try {
-        frame.contentWindow?.focus();
-        frame.contentWindow?.print();
-      } finally {
-        window.setTimeout(() => {
-          if (frame.parentNode) frame.parentNode.removeChild(frame);
-        }, 1000);
+    frame.onload = () => {
+      const frameDoc = frame.contentDocument || frame.contentWindow?.document;
+      if (!frameDoc) {
+        if (frame.parentNode) frame.parentNode.removeChild(frame);
+        window.print();
+        return;
       }
+      const img = frameDoc.createElement('img');
+      img.referrerPolicy = 'no-referrer';
+      img.src = src;
+      img.onload = () => {
+        try {
+          frame.contentWindow?.focus();
+          frame.contentWindow?.print();
+        } finally {
+          window.setTimeout(() => {
+            if (frame.parentNode) frame.parentNode.removeChild(frame);
+          }, 1000);
+        }
+      };
+      img.onerror = () => {
+        if (frame.parentNode) frame.parentNode.removeChild(frame);
+        window.print();
+      };
+      frameDoc.body.appendChild(img);
     };
-    img.onerror = () => {
-      if (frame.parentNode) frame.parentNode.removeChild(frame);
-      window.print();
-    };
-    frameDoc.body.appendChild(img);
+
+    document.body.appendChild(frame);
   };
 
   const isLocalPdf = activePage?.kind === 'local' && Boolean(activePage.blobUrl) && isPdf;

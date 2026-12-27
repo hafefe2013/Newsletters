@@ -11,7 +11,8 @@ import {
   UploadedFileItem,
   UrgencyLevel,
 } from '../types/document';
-import { formatBytes } from '../utils/gasClient';
+import { extractDriveFileIdFromUrl } from '../utils/fileCache';
+import { formatBytes, isSafeHttpUrl } from '../utils/gasClient';
 
 interface DocumentEditModalProps {
   doc: SarabanDocument | null;
@@ -27,6 +28,7 @@ interface ExistingPageItem {
 }
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
+const MAX_TOTAL_UPLOAD_BYTES = 35 * 1024 * 1024;
 const MAX_FILES_PER_DOC = 30;
 
 export function DocumentEditModal({ doc, isLiveMode, onClose, onSave }: DocumentEditModalProps) {
@@ -137,6 +139,14 @@ export function DocumentEditModal({ doc, isLiveMode, onClose, onSave }: Document
       return;
     }
 
+    const existingNewBytes = newFiles.reduce((sum, f) => sum + (f.sizeBytes || 0), 0);
+    const addedBytes = toProcess.reduce((sum, f) => sum + f.size, 0);
+    if (existingNewBytes + addedBytes > MAX_TOTAL_UPLOAD_BYTES) {
+      setErrorMsg('ขนาดไฟล์ใหม่รวมทั้งหมดเกิน 35 MB กรุณาแบ่งอัปโหลดหรือลดขนาดไฟล์ก่อนบันทึก');
+      e.target.value = '';
+      return;
+    }
+
     Promise.all(
       toProcess.map(
         (file) =>
@@ -191,11 +201,18 @@ export function DocumentEditModal({ doc, isLiveMode, onClose, onSave }: Document
         archivalStage,
         retentionPolicy,
         fileMode,
-        keepPageUrls: keptExisting.map((p) => p.url).filter(Boolean),
-        keepDriveFileIds: keptExisting.map((p) => p.driveFileId).filter(Boolean),
+        keepPageUrls: keptExisting.map((p) => {
+          if (p.url) return p.url;
+          return p.driveFileId ? `https://drive.google.com/file/d/${p.driveFileId}/view` : '';
+        }),
+        keepDriveFileIds: keptExisting.map(
+          (p) => p.driveFileId || extractDriveFileIdFromUrl(p.url) || ''
+        ),
         removedDriveFileIds:
           fileMode === 'replace'
-            ? existingPages.map((p) => p.driveFileId).filter(Boolean)
+            ? existingPages
+                .map((p) => p.driveFileId || extractDriveFileIdFromUrl(p.url) || '')
+                .filter(Boolean)
             : removedExistingIds,
         newFiles,
       });
@@ -441,7 +458,7 @@ export function DocumentEditModal({ doc, isLiveMode, onClose, onSave }: Document
                       <span className="shrink-0 font-mono font-medium tabular-nums">
                         หน้า {idx + 1}
                       </span>
-                      {page.url ? (
+                      {isSafeHttpUrl(page.url) ? (
                         <a
                           href={page.url}
                           target="_blank"

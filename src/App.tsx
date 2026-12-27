@@ -57,7 +57,11 @@ import {
   updateDocumentInGas,
   verifyOfficerAuth,
 } from './utils/gasClient';
-import { getLocalDocumentFiles, saveLocalDocumentFiles } from './utils/fileCache';
+import {
+  deleteLocalDocumentFiles,
+  getLocalDocumentFiles,
+  saveLocalDocumentFiles,
+} from './utils/fileCache';
 import { buildDriveFolderPath, buildStandardFileName } from './utils/gasTemplate';
 
 const NAV_ITEMS: { id: ActiveTab; label: string; icon: typeof FileSpreadsheet }[] = [
@@ -181,6 +185,7 @@ export default function App() {
   const handleOfficerLogout = useCallback(() => {
     saveOfficerSessionToken('');
     setOfficerAuthenticated(false);
+    setEditingDoc(null);
     setConfig((prev) => ({ ...prev, secretToken: '' }));
     setActiveTab('register');
     showNotice('success', 'ออกจากระบบเจ้าหน้าที่แล้ว (กลับสู่โหมดอ่านอย่างเดียว)');
@@ -349,22 +354,14 @@ export default function App() {
           input,
           existingDoc
         );
-        if (input.newFiles.length > 0) {
-          const existingLocal =
-            input.fileMode === 'append' ? await getLocalDocumentFiles(input.id) : [];
-          const newEntries = input.newFiles
-            .filter((f) => Boolean(f.base64Data))
-            .map((f, idx) => ({
-              id: `${updated.id}-u${Date.now()}-${idx + 1}`,
-              name: f.name,
-              mimeType: f.mimeType,
-              dataUrl: f.base64Data,
-              sizeBytes: f.sizeBytes,
-              savedAt: new Date().toISOString(),
-            }));
-          if (existingLocal.length > 0 || newEntries.length > 0) {
-            await saveLocalDocumentFiles(updated.id, [...existingLocal, ...newEntries]);
-          }
+        const filesChanged =
+          input.fileMode === 'replace' ||
+          input.removedDriveFileIds.length > 0 ||
+          input.newFiles.length > 0;
+        if (filesChanged) {
+          // ล้างแคชไฟล์เดิมในเครื่องเพื่อให้เปิดดูหน้าล่าสุดตรงจาก Google Drive เสมอ
+          await deleteLocalDocumentFiles(input.id);
+          await deleteLocalDocumentFiles(updated.id);
         }
         setDocuments((prev) => prev.map((d) => (d.id === input.id ? { ...d, ...updated } : d)));
         setPreviewDoc((prev) => (prev && prev.id === input.id ? { ...prev, ...updated } : prev));
@@ -391,7 +388,9 @@ export default function App() {
           savedAt: new Date().toISOString(),
         }));
       const mergedLocal = [...existingLocal, ...newEntries];
-      if (mergedLocal.length > 0) {
+      if (input.fileMode === 'replace' && mergedLocal.length === 0) {
+        await deleteLocalDocumentFiles(input.id);
+      } else if (mergedLocal.length > 0) {
         await saveLocalDocumentFiles(input.id, mergedLocal);
       }
 
@@ -402,40 +401,35 @@ export default function App() {
           ? input.newFiles.length
           : Math.max(input.keepPageUrls.length + input.newFiles.length, mergedLocal.length);
 
-      setDocuments((prev) =>
-        prev.map((d) =>
-          d.id === input.id
-            ? {
-                ...d,
-                registerType: input.registerType,
-                fiscalYearBE: input.fiscalYearBE,
-                docNumber: input.docNumber,
-                docDate: input.docDate,
-                subject: input.subject,
-                actionNote: input.actionNote,
-                securityLevel: input.securityLevel,
-                urgencyLevel: input.urgencyLevel,
-                archivalStage: input.archivalStage,
-                retentionPolicy: input.retentionPolicy,
-                retentionUntilBE:
-                  retMeta.years === null ? null : input.fiscalYearBE + retMeta.years,
-                pageUrls:
-                  input.fileMode === 'replace' ? undefined : input.keepPageUrls,
-                driveFileIds:
-                  input.fileMode === 'replace' ? undefined : input.keepDriveFileIds,
-                pageCount: nextPageCount || d.pageCount,
-                status:
-                  input.archivalStage === 'เก็บเมื่อเสร็จสิ้นการปฏิบัติ'
-                    ? 'archived'
-                    : 'active',
-                updatedAt,
-              }
-            : d
-        )
-      );
+      const patchLocalDoc = (d: SarabanDocument): SarabanDocument => ({
+        ...d,
+        registerType: input.registerType,
+        fiscalYearBE: input.fiscalYearBE,
+        docNumber: input.docNumber,
+        docDate: input.docDate,
+        subject: input.subject,
+        actionNote: input.actionNote,
+        securityLevel: input.securityLevel,
+        urgencyLevel: input.urgencyLevel,
+        archivalStage: input.archivalStage,
+        retentionPolicy: input.retentionPolicy,
+        retentionUntilBE:
+          retMeta.years === null ? null : input.fiscalYearBE + retMeta.years,
+        pageUrls: input.fileMode === 'replace' ? undefined : input.keepPageUrls,
+        driveFileIds: input.fileMode === 'replace' ? undefined : input.keepDriveFileIds,
+        pageCount: nextPageCount || d.pageCount,
+        status:
+          input.archivalStage === 'เก็บเมื่อเสร็จสิ้นการปฏิบัติ'
+            ? 'archived'
+            : 'active',
+        updatedAt,
+      });
+
+      setDocuments((prev) => prev.map((d) => (d.id === input.id ? patchLocalDoc(d) : d)));
+      setPreviewDoc((prev) => (prev && prev.id === input.id ? patchLocalDoc(prev) : prev));
       showNotice('success', 'บันทึกการแก้ไขข้อมูลตัวอย่างเรียบร้อยแล้ว');
     },
-    [canEdit, config, isLiveMode, showNotice]
+    [canEdit, config, documents, isLiveMode, showNotice]
   );
 
   const handleDeleteDocument = useCallback(

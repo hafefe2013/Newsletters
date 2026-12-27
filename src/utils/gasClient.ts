@@ -10,10 +10,30 @@ import {
 
 const STORAGE_DOCS_KEY = 'saraban_signed_docs_v2';
 const STORAGE_CONFIG_KEY = 'saraban_gas_config_v3';
-const SESSION_AUTH_TOKEN_KEY = 'saraban_officer_token_v1';
+const LEGACY_SESSION_AUTH_TOKEN_KEY = 'saraban_officer_token_v1';
 const ALLOWED_REGISTER_TYPES: RegisterType[] = ['command', 'announcement', 'memo', 'general'];
 const MULTI_VALUE_DELIMITER = '||';
 const PLACEHOLDER_URL = 'placehold.co';
+
+// เก็บรหัสผ่านเจ้าหน้าที่เฉพาะในหน่วยความจำของหน้าเว็บ (ไม่เขียนลง localStorage/sessionStorage)
+let inMemoryOfficerToken = '';
+
+// ลบคีย์เก่าจาก sessionStorage หากมีหลงเหลืออยู่จากการเปิดเวอร์ชันก่อน
+try {
+  sessionStorage.removeItem(LEGACY_SESSION_AUTH_TOKEN_KEY);
+} catch {
+  // Ignore storage issues
+}
+
+export function isSafeHttpUrl(url?: string): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
 
 export function readSharedApiUrlFromLocation(): string {
   try {
@@ -38,20 +58,13 @@ export function buildViewerShareUrl(webAppUrl: string): string {
 }
 
 export function loadOfficerSessionToken(): string {
-  try {
-    return sessionStorage.getItem(SESSION_AUTH_TOKEN_KEY) || '';
-  } catch {
-    return '';
-  }
+  return inMemoryOfficerToken;
 }
 
 export function saveOfficerSessionToken(token: string): void {
+  inMemoryOfficerToken = token.trim();
   try {
-    if (token) {
-      sessionStorage.setItem(SESSION_AUTH_TOKEN_KEY, token);
-    } else {
-      sessionStorage.removeItem(SESSION_AUTH_TOKEN_KEY);
-    }
+    sessionStorage.removeItem(LEGACY_SESSION_AUTH_TOKEN_KEY);
   } catch {
     // Ignore storage issues
   }
@@ -131,7 +144,7 @@ export function saveDocuments(docs: SarabanDocument[]): void {
 
 export function isValidGasUrl(url: string): boolean {
   const trimmed = url.trim();
-  return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i.test(trimmed);
+  return /^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec(\?.*)?$/i.test(trimmed);
 }
 
 function parseMultiValue(value: unknown): string[] {
@@ -239,7 +252,7 @@ async function callGasPost<T>(
       body: JSON.stringify({
         action,
         token: config.secretToken.trim(),
-        data,
+        ...(data && typeof data === 'object' && action === 'list' ? (data as Record<string, unknown>) : { data }),
       }),
       signal: controller.signal,
       redirect: 'follow',
@@ -337,7 +350,11 @@ export async function testGasConnection(config: GasConfig): Promise<ConnectionTe
 export async function fetchDocumentsFromGas(config: GasConfig): Promise<SarabanDocument[]> {
   // ลองเรียก POST action=list ก่อน (สำหรับ Code.gs ใหม่)
   try {
-    const result = await callGasPost<Record<string, unknown>[]>(config, 'list');
+    const result = await callGasPost<Record<string, unknown>[]>(
+      config,
+      'list',
+      config.secretToken.trim() ? { includeTrashed: true } : undefined
+    );
     if (result.ok && Array.isArray(result.data)) {
       return result.data.map((item) => normalizeRemoteDocument(item, config.fiscalYearBE));
     }
@@ -564,7 +581,10 @@ export function exportDocumentsToCsv(docs: SarabanDocument[]): void {
   ];
 
   const escapeCsv = (val: string | number | boolean | null | undefined) => {
-    const str = String(val ?? '');
+    let str = String(val ?? '');
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
     if (/[",\n\r]/.test(str)) {
       return `"${str.replace(/"/g, '""')}"`;
     }
