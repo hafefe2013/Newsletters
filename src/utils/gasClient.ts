@@ -89,8 +89,11 @@ export function loadSavedConfig(fallback: GasConfig): GasConfig {
     return {
       ...fallback,
       ...parsed,
-      // หากมี ?api=... ในลิงก์ที่แชร์ ให้ใช้ URL จากลิงก์นั้นเสมอ
-      webAppUrl: sharedUrl || parsed.webAppUrl || (isValidGasUrl(envUrl) ? envUrl : fallback.webAppUrl),
+      // ลำดับความสำคัญ: ?api=... > VITE_GAS_WEBAPP_URL (จาก GitHub Pages) > ค่าที่เคยบันทึกในเครื่อง
+      // ป้องกันกรณีเบราว์เซอร์เดิมยังจำ URL เก่าที่ถูก Archive ไปแล้ว
+      webAppUrl:
+        sharedUrl ||
+        (isValidGasUrl(envUrl) ? envUrl : parsed.webAppUrl || fallback.webAppUrl),
       // ไม่เก็บรหัสผ่านไว้ถาวรใน localStorage เพื่อความปลอดภัยบนเครื่องที่แชร์
       secretToken: '',
       departments:
@@ -276,6 +279,11 @@ async function callGasPost<T>(
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
       throw new Error('หมดเวลาการเชื่อมต่อกับ Google Apps Script (เกินกำหนด)');
+    }
+    if (err instanceof TypeError) {
+      throw new Error(
+        'ไม่สามารถเชื่อมต่อ Web App URL ได้ (ตรวจสอบว่าลิงก์ปัจจุบันยังไม่ถูก Archive, ตั้งสิทธิ์ผู้เข้าถึงเป็น "ทุกคน/Anyone" และ Build เว็บใหม่หลังเปลี่ยน VITE_GAS_WEBAPP_URL)'
+      );
     }
     throw err;
   } finally {
